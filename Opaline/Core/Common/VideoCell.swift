@@ -18,6 +18,8 @@ class VideoCell: UICollectionViewCell {
     private let progressTrack = UIView()
     private let progressFill = UIView()
     private var watchFraction: CGFloat = 0
+    /// The video whose bar is drawn, so it can be redrawn when progress moves.
+    private var progressVideo: Video?
     private let channelAvatarView = ThumbnailImageView(frame: .zero)
     private let titleLabel = UILabel()
     private let channelLabel = UILabel()
@@ -49,6 +51,12 @@ class VideoCell: UICollectionViewCell {
             self,
             selector: #selector(applyTheme),
             name: ThemeManager.didChangeNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(watchProgressDidChange),
+            name: WatchProgressStore.didChangeNotification,
             object: nil
         )
     }
@@ -100,7 +108,10 @@ class VideoCell: UICollectionViewCell {
         }
         let barY = thumbH - barH
         progressTrack.frame = CGRect(x: 0, y: barY, width: thumbW, height: barH)
-        progressFill.frame = CGRect(x: 0, y: barY, width: thumbW * watchFraction, height: barH)
+        // At least a stub, so a few seconds into a long video still shows.
+        progressFill.frame = CGRect(
+            x: 0, y: barY, width: max(thumbW * watchFraction, 4), height: barH
+        )
     }
 
     override func prepareForReuse() {
@@ -118,6 +129,7 @@ class VideoCell: UICollectionViewCell {
         liveBadgeView.isHidden = true
         channelAvatarView.isHidden = false
         watchFraction = 0
+        progressVideo = nil
         progressTrack.isHidden = true
         progressFill.isHidden = true
         onChannelTap = nil
@@ -434,6 +446,7 @@ extension VideoCell {
     /// a bar from some earlier viewing promises a resume that will not
     /// happen.
     private func applyWatchProgress(for video: Video) {
+        progressVideo = video
         if video.playlistId == nil,
            let prog = WatchProgressStore.shared.progress(
                forVideoId: video.id
@@ -446,5 +459,14 @@ extension VideoCell {
             progressTrack.isHidden = true
             progressFill.isHidden = true
         }
+    }
+
+    @objc
+    private func watchProgressDidChange() {
+        guard let progressVideo else {
+            return
+        }
+        applyWatchProgress(for: progressVideo)
+        setNeedsLayout()
     }
 }

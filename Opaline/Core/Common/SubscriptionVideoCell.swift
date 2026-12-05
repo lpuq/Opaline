@@ -10,6 +10,8 @@ class SubscriptionVideoCell: UITableViewCell {
     let progressTrack = UIView()
     let progressFill = UIView()
     var watchFraction: CGFloat = 0
+    /// The video whose bar is drawn, so it can be redrawn when progress moves.
+    private var progressVideoId: String?
     let channelAvatarView = ThumbnailImageView(frame: .zero)
     let titleLabel = UILabel()
     let channelLabel = UILabel()
@@ -28,6 +30,12 @@ class SubscriptionVideoCell: UITableViewCell {
             self,
             selector: #selector(applyTheme),
             name: ThemeManager.didChangeNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(watchProgressDidChange),
+            name: WatchProgressStore.didChangeNotification,
             object: nil
         )
     }
@@ -179,6 +187,7 @@ class SubscriptionVideoCell: UITableViewCell {
         durationLabel.isHidden = true
         channelAvatarView.isHidden = false
         watchFraction = 0
+        progressVideoId = nil
         progressTrack.isHidden = true
         progressFill.isHidden = true
         onChannelTap = nil
@@ -187,6 +196,7 @@ class SubscriptionVideoCell: UITableViewCell {
     }
 
     func applyWatchProgress(videoId: String) {
+        progressVideoId = videoId
         if let prog = WatchProgressStore.shared.progress(
             forVideoId: videoId
         ), prog.shouldShow {
@@ -198,5 +208,14 @@ class SubscriptionVideoCell: UITableViewCell {
             progressTrack.isHidden = true
             progressFill.isHidden = true
         }
+    }
+
+    @objc
+    private func watchProgressDidChange() {
+        guard let progressVideoId else {
+            return
+        }
+        applyWatchProgress(videoId: progressVideoId)
+        setNeedsLayout()
     }
 }

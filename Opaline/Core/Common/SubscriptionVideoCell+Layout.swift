@@ -89,7 +89,10 @@ extension SubscriptionVideoCell {
         }
         let barY = thumbH - barH
         progressTrack.frame = CGRect(x: 0, y: barY, width: thumbW, height: barH)
-        progressFill.frame = CGRect(x: 0, y: barY, width: thumbW * watchFraction, height: barH)
+        // At least a stub, so a few seconds into a long video still shows.
+        progressFill.frame = CGRect(
+            x: 0, y: barY, width: max(thumbW * watchFraction, 4), height: barH
+        )
     }
 
     override func sizeThatFits(_ size: CGSize) -> CGSize {

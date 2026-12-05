@@ -4,7 +4,7 @@ struct WatchProgress {
     let fraction: Double
 
     var shouldShow: Bool {
-        fraction > 0.03
+        fraction > 0 // any saved position: it resumes, so it shows
     }
 }
 
@@ -30,8 +30,7 @@ final class WatchProgressStore {
     /// source resumed anyway.
     var suppressResume = false
     private let maxEntries = 200
-    /// Less than this far in counts as not started: opening the video again
-    /// starts over. Anything past it picks up where it was left.
+    /// Less than this far in starts over; anything past it picks up there.
     private let minResumeSeconds: Double = 5
     private let persistDebounceInterval: TimeInterval = 5
     /// How long a locally recorded position outranks the server.
@@ -184,6 +183,7 @@ final class WatchProgressStore {
     }
 
     func clearAll() {
+        defer { notifyChanged() }
         lock.lock()
         fractions.removeAll()
         localTimes.removeAll()
@@ -295,5 +295,6 @@ extension WatchProgressStore {
         localTimes.removeValue(forKey: videoId)
         lock.unlock()
         schedulePersist()
+        notifyChanged()
     }
 }

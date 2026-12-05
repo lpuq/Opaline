@@ -20,6 +20,8 @@ final class WatchtimeTracker {
     /// two-hour video woke the radio 488 times to report a position the server
     /// does not keep at that resolution.
     private static let reportInterval: TimeInterval = 60
+    /// How often lists behind the mini player are told to redraw their bars.
+    private static let notifyInterval: TimeInterval = 10
     // Client playback nonce — YouTube dedupes stats by it, so a
     // fresh value is required per playback or history entries for
     // subsequent videos (autoplay/related) are silently dropped.
@@ -37,6 +39,7 @@ final class WatchtimeTracker {
     /// which used to throw away everything since the last tick.
     private var lastKnownPosition: TimeInterval = 0
     private var lastKnownDuration: TimeInterval = 0
+    private var lastNotified = Date.distantPast
 
     /// Provides current playback position (seconds).
     /// Set by the host view controller before or after start().
@@ -88,6 +91,7 @@ final class WatchtimeTracker {
         lastReported = nil
         lastKnownPosition = 0
         lastKnownDuration = 0
+        lastNotified = .distantPast
     }
 
     // MARK: - Private
@@ -144,6 +148,10 @@ final class WatchtimeTracker {
         lastPingedPosition = pos
         noteKnown(position: pos)
         recordLocalProgress(pos)
+        if Date().timeIntervalSince(lastNotified) >= Self.notifyInterval {
+            lastNotified = Date()
+            WatchProgressStore.shared.notifyChanged()
+        }
         sendWatchtimePingIfDue(pos)
     }
 
@@ -180,6 +188,7 @@ final class WatchtimeTracker {
             return
         }
         recordLocalProgress(pos)
+        WatchProgressStore.shared.notifyChanged()
         guard let urls else {
             return
         }
