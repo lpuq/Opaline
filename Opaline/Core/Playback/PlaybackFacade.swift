@@ -52,6 +52,9 @@ final class PlaybackFacade {
     /// next step instead of starting the whole ladder again.
     var activeChain: FallbackChainSource?
     let watchtimeTracker = WatchtimeTracker()
+    /// Called with the video id once a source is playing, for the on-device
+    /// history.
+    var onPlaybackStarted: ((String) -> Void)?
     var currentVideoId: String?
     weak var currentApiClient: WatchService?
     /// Video that already burned its one silent bot-check retry.

@@ -129,12 +129,27 @@ final class WatchProgressStore {
         forVideoId videoId: String
     ) -> WatchProgress? {
         lock.lock()
-        let frac = fractions[videoId]
+        let stored = fractions[videoId]
         lock.unlock()
-        guard let frac else {
+        // This table keeps only the latest 200 videos; the on-device history
+        // remembers the progress of everything in it.
+        let localHistory = HistorySettings.showsLocalHistory
+            ? LocalHistoryStore.shared.fraction(forVideoId: videoId)
+            : nil
+        guard let frac = stored ?? localHistory else {
             return nil
         }
         return WatchProgress(fraction: frac)
+    }
+
+    /// Forgets one video's progress, for a row removed from the on-device
+    /// history.
+    func remove(videoId: String) {
+        lock.lock()
+        fractions.removeValue(forKey: videoId)
+        localTimes.removeValue(forKey: videoId)
+        lock.unlock()
+        schedulePersist()
     }
 
     /// Where playback should pick this video up, or nil when it should start

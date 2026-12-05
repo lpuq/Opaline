@@ -15,27 +15,23 @@ extension VideoActionMenu {
         client: PlaylistService = ServiceContainer.playlists,
         engagement: EngagementService = ServiceContainer.engagement
     ) {
-        fetchOptions(videoId: video.id, client: client) { options in
-            guard let options, !options.isEmpty else {
-                showFailed(in: presenter.view)
-                return
-            }
-            let items = options.map { option in
-                PlayerMenuItem(
-                    title: option.isAdded ? "\u{2713} \(option.title)" : option.title
-                ) {
+        // Local playlists need no account; the account's are added when
+        // there is one to ask.
+        let present: ([PlaylistAddOption]?) -> Void = { options in
+            presentSaveMenu(
+                for: video,
+                from: presenter,
+                anchor: anchor,
+                online: OnlinePlaylistChoices(options: options) { option in
                     toggle(option, from: presenter, engagement: engagement)
                 }
-            }
-            let host = menuHost(presenter)
-            PlayerMenuOverlay.show(
-                in: host,
-                title: nil,
-                items: items,
-                style: .themed,
-                from: anchor.convert(anchor.bounds, to: host)
             )
         }
+        guard OAuthClient.shared.isSignedIn else {
+            present(nil)
+            return
+        }
+        fetchOptions(videoId: video.id, client: client, completion: present)
     }
 
     static func removeFromPlaylist(
@@ -46,6 +42,15 @@ extension VideoActionMenu {
         client: PlaylistService = ServiceContainer.playlists,
         engagement: EngagementService = ServiceContainer.engagement
     ) {
+        if LocalPlaylist.isLocal(id: playlist.id) {
+            LocalPlaylistStore.shared.remove(videoId: video.id, from: playlist.id)
+            ToastView.show(
+                "player.action.removedFrom".localized(with: playlist.title),
+                in: presenter.view
+            )
+            onRemoved?()
+            return
+        }
         fetchOptions(videoId: video.id, client: client) { options in
             let actions = options?.first { $0.id == playlist.id }?.removeActions
                 // ponytail: fallback if this playlist is absent from the

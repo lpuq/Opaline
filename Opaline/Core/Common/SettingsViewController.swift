@@ -7,6 +7,8 @@ final class SettingsViewController: UIViewController {
     enum Row {
         case pageAppearance, pageLanguage, pagePlayback, pageShorts
         case pageSponsorBlock, pageCache, pageDebug, pageDownloads
+        case pageHistory
+        case historySaveOnDevice, historyClear, historySendToYouTube
         case theme, autoDarkStart, autoDarkEnd, appIcon
         case appLanguage, region
         case quality, qualityCellular
@@ -33,6 +35,7 @@ final class SettingsViewController: UIViewController {
     enum Page {
         case root, appearance, language, playback, shorts
         case sponsorBlock, cache, debug, downloads
+        case history
     }
     struct Section {
         let header: String?
@@ -184,13 +187,15 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
     // swiftlint:disable:next cyclomatic_complexity function_body_length
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let row = sections[indexPath.section].rows[indexPath.row]
-        if let pageCell = makePageCell(row) {
+        if let pageCell = makePageCell(row) ?? makeHistoryCell(row) {
             return pageCell
         }
         switch row {
         case .pageAppearance, .pageLanguage, .pagePlayback, .pageShorts,
-             .pageSponsorBlock, .pageCache, .pageDebug, .pageDownloads:
-            return UITableViewCell()  // unreachable: makePageCell handles these
+             .pageSponsorBlock, .pageCache, .pageDebug, .pageDownloads,
+             .pageHistory, .historySaveOnDevice, .historyClear, .historySendToYouTube:
+            // unreachable: makePageCell / makeHistoryCell handle these
+            return UITableViewCell()
         case .theme:
             return makeThemeCell()
         case .appIcon:
@@ -418,7 +423,7 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
             handleDebugSelection, handleThemeSelection,
             handleLanguageSelection, handleAutoDubSelection,
             handleNotificationsSelection, handleAboutSelection,
-            handleDownloadSelection,
+            handleDownloadSelection, handleHistorySelection,
             handleGeneralSelection
         ]
         _ = handlers.first { $0(row) }
@@ -571,7 +576,7 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
         cell.accessoryType              = .disclosureIndicator
         return cell
     }
-    private func makeDestructiveCell(_ title: String) -> UITableViewCell {
+    func makeDestructiveCell(_ title: String) -> UITableViewCell {
         let theme = ThemeManager.shared
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
         cell.textLabel?.text      = title

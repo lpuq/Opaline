@@ -144,4 +144,13 @@ enum UserDefaultsKeys {
         /// before it is worth showing.
         static let featureInstallDate = "notifications_featureInstallDate"
     }
+
+    enum History {
+        /// Bool; absent = off. Off keeps watch history on the device only:
+        /// no watchtime pings go to YouTube and the History tab reads the
+        /// local store.
+        static let sendToYouTube = "history_sendToYouTube"
+        /// Bool; absent = on. Off pauses the local history.
+        static let saveOnDevice = "history_saveOnDevice"
+    }
 }

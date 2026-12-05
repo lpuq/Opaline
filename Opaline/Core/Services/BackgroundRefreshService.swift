@@ -39,6 +39,10 @@ final class BackgroundRefreshService {
             return
         }
         fetchSubscriptions(into: nil) { [weak self] in
+            // The History tab reads the on-device list unless YouTube's is on.
+            guard HistorySettings.sendsToYouTube else {
+                return
+            }
             self?.warmHistory()
         }
     }

@@ -1,3 +1,6 @@
+> [!NOTE]
+> **This is the local-history fork.** Watch history and your own playlists (marked in gold) are kept on your device instead of in your YouTube account. See [LOCAL_HISTORY.md](LOCAL_HISTORY.md) for what changed and how to install it with SideStore. Everything below is upstream Opaline's README.
+
 <div align="center">
 
 # Opaline

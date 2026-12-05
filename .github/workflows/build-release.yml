@@ -18,6 +18,8 @@ permissions:
 
 jobs:
   build:
+    # Upstream only: forks build with fork-release.yml instead.
+    if: github.repository_owner == 'verback2308'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v5

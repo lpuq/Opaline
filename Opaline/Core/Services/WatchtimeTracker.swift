@@ -4,6 +4,10 @@ import Foundation
 /// playbackTracking URLs from an authenticated TV player
 /// response, using the same parameters as yt-dlp
 /// --mark-watched.
+///
+/// Started without URLs it runs local-only: the position still goes to
+/// `WatchProgressStore` and `LocalHistoryStore`, and nothing goes to YouTube.
+/// That is how it runs whenever `HistorySettings.sendsToYouTube` is off.
 final class WatchtimeTracker {
     private static let pingInterval: TimeInterval = 15
     /// How often the position actually goes to YouTube. The local resume
@@ -34,13 +38,15 @@ final class WatchtimeTracker {
         self.transport = transport
     }
 
-    func start(videoId: String, urls: WatchtimeURLs) {
+    func start(videoId: String, urls: WatchtimeURLs?) {
         stop()
         cpn = PlaybackNonce.make()
         self.videoId = videoId
         self.urls = urls
         sessionStart = Date()
-        sendPlaybackPing(urls: urls)
+        if let urls {
+            sendPlaybackPing(urls: urls)
+        }
         DispatchQueue.main.async { [weak self] in
             guard let self else {
                 return
@@ -52,11 +58,14 @@ final class WatchtimeTracker {
                 self?.sendWatchtimePing()
             }
         }
-        AppLog.log("Watchtime", "tracker started \(videoId)")
+        AppLog.log(
+            "Watchtime",
+            "tracker started \(videoId)\(urls == nil ? " (local only)" : "")"
+        )
     }
 
     func stop() {
-        if urls != nil {
+        if videoId != nil {
             sendFinalPing()
         }
         pingTimer?.invalidate()
@@ -84,9 +93,14 @@ final class WatchtimeTracker {
         else {
             return
         }
+        let fraction = min(position / duration, 1)
         WatchProgressStore.shared.setLocalFraction(
             videoId: videoId,
-            fraction: min(position / duration, 1)
+            fraction: fraction
+        )
+        LocalHistoryStore.shared.updateProgress(
+            videoId: videoId,
+            fraction: fraction
         )
     }
 
@@ -97,7 +111,7 @@ final class WatchtimeTracker {
     }
 
     private func sendWatchtimePing() {
-        guard let urls else {
+        guard videoId != nil else {
             return
         }
         let pos = currentPosition()
@@ -110,6 +124,9 @@ final class WatchtimeTracker {
         }
         lastPingedPosition = pos
         recordLocalProgress(pos)
+        guard let urls else {
+            return
+        }
         // Whatever is not reported now is carried by the next ping or by the
         // final one on close: each carries the absolute position, not a delta.
         if let last = lastReported, Date().timeIntervalSince(last) < Self.reportInterval {
@@ -127,14 +144,14 @@ final class WatchtimeTracker {
     }
 
     private func sendFinalPing() {
-        guard let urls else {
-            return
-        }
         let pos = currentPosition()
         guard pos > 0 else {
             return
         }
         recordLocalProgress(pos)
+        guard let urls else {
+            return
+        }
         let extra = "ver=2&cpn=\(cpn)"
             + "&cmt=\(fmt(pos))&el=detailpage"
             + "&st=0&et=\(fmt(pos))"

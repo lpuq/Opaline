@@ -112,6 +112,8 @@ extension WatchViewController {
     func applyWatchPage(_ page: WatchPage) {
         watchPage = page
         cache.setWatchPage(page, videoId: initialVideo.id)
+        LocalHistoryStore.shared.updateMetadata(page.video)
+        LocalPlaylistStore.shared.updateMetadata(page.video)
         title = page.video.title
         titleLabel.text = page.video.title
         metaLabel.text = buildMetaText(

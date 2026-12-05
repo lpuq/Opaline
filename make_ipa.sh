@@ -10,13 +10,16 @@
 #   UPDATE_SOURCE=0        skip patching source/apps.json (CI patches it only
 #                          after the release is published, so the URL is live)
 #   XCODEBUILD_EXTRA_ARGS  extra xcodebuild args, e.g. CODE_SIGNING_ALLOWED=NO
+#   RELEASE_BUNDLE_ID      bundle id the IPA ships with (default com.verback.YTLite);
+#                          a fork sets its own so it installs beside upstream
+#                          and its SideStore source never collides with it
 
 set -e
 
 APP_NAME="Opaline"
 PROJECT="Opaline.xcodeproj"
 SCHEME="Opaline"
-RELEASE_BUNDLE_ID="com.verback.YTLite"
+RELEASE_BUNDLE_ID="${RELEASE_BUNDLE_ID:-com.verback.YTLite}"
 SOURCE_JSON="source/apps.json"
 BUILD_LOG=$(mktemp)
 
@@ -110,6 +113,9 @@ cat > "$ENTITLEMENTS" <<'EOF'
 </dict>
 </plist>
 EOF
+# A fork's bundle id replaces upstream's in the identifier; the team prefix is
+# arbitrary for ad-hoc signing and stays.
+sed -i '' "s|com\.verback\.YTLite<|$RELEASE_BUNDLE_ID<|" "$ENTITLEMENTS"
 echo "▶ Replacing dev cert with ad-hoc signature..."
 # Signed inner-most first: signing the app seals whatever is nested inside it,
 # so the extension and the dylibs have to be final before the app is signed.
@@ -122,7 +128,7 @@ done
 if [ -d "$APPEX_PATH" ]; then
   rm -f "$APPEX_PATH/embedded.mobileprovision"
   APPEX_ENTITLEMENTS=$(mktemp).plist
-  sed 's|com.verback.YTLite<|com.verback.YTLite.OpenIn<|' "$ENTITLEMENTS" \
+  sed "s|$RELEASE_BUNDLE_ID<|$RELEASE_BUNDLE_ID.OpenIn<|" "$ENTITLEMENTS" \
     > "$APPEX_ENTITLEMENTS"
   codesign -f -s - --entitlements "$APPEX_ENTITLEMENTS" "$APPEX_PATH" 2>/dev/null \
     && echo "  codesign (extension): ok" \

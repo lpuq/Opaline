@@ -13,9 +13,9 @@ final class HistoryViewController: UIViewController {
     var continuationToken: String?
     var isLoadingMore = false
     var isLoadingInitial = true
-    private let tableView = UITableView()
-    private let spinner = UIActivityIndicatorView(style: .white)
-    private let emptyLabel = UILabel()
+    let tableView = UITableView()
+    let spinner = UIActivityIndicatorView(style: .white)
+    let emptyLabel = UILabel()
     private lazy var topBarHider = TopBarAutoHider(owner: self)
 
     init(
@@ -52,13 +52,8 @@ final class HistoryViewController: UIViewController {
             name: ThemeManager.didChangeNotification,
             object: nil
         )
-        if OAuthClient.shared.isSignedIn {
-            loadFromCacheThenFetch()
-        } else {
-            spinner.stopAnimating()
-            isLoadingInitial = false
-            showSignInRequired()
-        }
+        observeHistoryChanges()
+        applyHistoryMode()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -125,7 +120,7 @@ final class HistoryViewController: UIViewController {
         ])
     }
 
-    private func showSignInRequired() {
+    func showSignInRequired() {
         emptyLabel.text = "library.history.signIn".localized
         emptyLabel.isHidden = false
     }
@@ -147,7 +142,7 @@ final class HistoryViewController: UIViewController {
     // MARK: - Data
 
     /// Show cached data immediately, then silently refresh in background.
-    private func loadFromCacheThenFetch() {
+    func loadFromCacheThenFetch() {
         cache.loadHistoryFeed { [weak self] cached in
             guard let self else {
                 return
@@ -187,6 +182,10 @@ final class HistoryViewController: UIViewController {
 
     @objc
     private func handleRefresh() {
+        guard !HistorySettings.showsLocalHistory else {
+            reloadLocalHistory()
+            return
+        }
         cache.clearHistoryFeed()
         fetchHistory(showSpinner: false)
     }

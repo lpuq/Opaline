@@ -120,6 +120,16 @@
 /* Settings category */
 "settings.section.downloads" = "Downloads";
 "settings.footer.downloads" = "What is saved along with a video. Comments and subtitles are stored as they were at the moment of the download.";
+"settings.section.history" = "History";
+"settings.section.historyYouTube" = "YouTube Account";
+"settings.row.historySaveOnDevice" = "Save Watch History";
+"settings.row.historyClear" = "Clear Watch History";
+"settings.row.historySendToYouTube" = "Send History to YouTube";
+"settings.footer.historyDevice" = "Videos you watch are saved on this device only, along with how far you got. Swipe left on a video in Library → History to remove it.";
+"settings.footer.historyYouTube" = "Off: what you watch is not reported to your YouTube account, and the History tab shows this device's list.\n\nOn: Opaline's original behaviour. Playback is reported to YouTube, and the History tab shows your account's history, which only works if watch history is turned on for the account.";
+"settings.history.clearTitle" = "Clear watch history?";
+"settings.history.clearMessage" = "Every video in this device's watch history, and how far you got in it, will be removed. This can't be undone.";
+"settings.history.clearConfirm" = "Clear";
 "settings.row.downloadQuality" = "Quality";
 "settings.row.downloadComments" = "Comments";
 "settings.row.downloadCaptions" = "Subtitles";
@@ -500,8 +510,49 @@
 "library.history.signIn" = "Sign in to view your watch history";
 "library.history.empty" = "No watch history found";
 "library.history.loadFailed" = "Could not load history";
+/* On-device history (local-history fork) */
+"library.history.localEmpty" = "Videos you watch will show up here.\n\nYour history is kept on this device only.";
+"library.history.localPaused" = "Watch history is paused.\n\nTurn it back on in Settings → History.";
+/* Swipe-to-delete button on a history row */
+"library.history.remove" = "Remove";
 "library.playlists.signIn" = "Sign in to view your playlists";
 "library.playlists.loadFailed" = "Could not load playlists";
+/* Local playlists (local-history fork): kept on the device, marked in gold */
+"localPlaylist.section.local" = "On This Device";
+"localPlaylist.section.youtube" = "YouTube";
+"localPlaylist.untitled" = "Untitled playlist";
+"localPlaylist.row.subtitle" = "On this device · %1$@";
+"localPlaylist.row.newSubtitle" = "Kept on this device, no account needed";
+"localPlaylist.menu.new" = "New local playlist";
+"localPlaylist.menu.accountUnavailable" = "Couldn't load your YouTube playlists";
+"localPlaylist.new.title" = "New local playlist";
+"localPlaylist.new.message" = "Saved on this device only. It works with or without a YouTube account.";
+"localPlaylist.new.create" = "Create";
+"localPlaylist.new.placeholder" = "Playlist name";
+"localPlaylist.rename.title" = "Rename playlist";
+"localPlaylist.rename.confirm" = "Rename";
+"localPlaylist.delete.title" = "Delete “%1$@”?";
+"localPlaylist.delete.message" = "The playlist will be removed from this device. The videos themselves aren't affected. This can't be undone.";
+"localPlaylist.empty" = "No videos yet.\n\nUse “Save to playlist” on any video to add it here.";
+"localPlaylist.remove" = "Remove";
+/* Gold line above a local playlist: "On this device · 12 videos · Custom order" */
+"localPlaylist.header.info" = "On this device · %1$@ · %2$@";
+"localPlaylist.header.play" = "Play all";
+"localPlaylist.header.shuffle" = "Shuffle";
+"localPlaylist.header.sort" = "Sort";
+"localPlaylist.header.more" = "More options";
+"localPlaylist.header.newAt" = "New videos:";
+"localPlaylist.header.reorder" = "Reorder";
+"localPlaylist.insert.top" = "Top";
+"localPlaylist.insert.bottom" = "Bottom";
+"localPlaylist.sort.sheetTitle" = "Sort videos by";
+"localPlaylist.sort.custom_order" = "Custom order";
+"localPlaylist.sort.added_newest" = "Date added (newest)";
+"localPlaylist.sort.added_oldest" = "Date added (oldest)";
+"localPlaylist.sort.title_az" = "Title (A–Z)";
+"localPlaylist.sort.channel_az" = "Channel (A–Z)";
+"localPlaylist.more.rename" = "Rename";
+"localPlaylist.more.delete" = "Delete playlist";
 "library.playlist.empty" = "No videos in this playlist";
 "library.playlist.loadFailed" = "Could not load playlist";
 

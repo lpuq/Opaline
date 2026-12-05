@@ -27,10 +27,30 @@ extension InnertubeClient {
                 )
             )
         }
+        if let renderer = firstRenderer(in: json, named: "videoPrimaryInfoRenderer") {
+            return parseWebPrimaryMeta(renderer)
+        }
         return WatchMetadata(
             title: nil,
             viewCountText: nil,
             publishedText: nil
+        )
+    }
+
+    /// Signed-out watch pages come from the WEB client, which has neither
+    /// renderer above: its title sits in the primary info block. Without
+    /// this a video opened from a link showed no title at all.
+    private static func parseWebPrimaryMeta(
+        _ renderer: [String: Any]
+    ) -> WatchMetadata {
+        let views = (renderer["viewCount"] as? [String: Any])?["videoViewCountRenderer"]
+            as? [String: Any]
+        return WatchMetadata(
+            title: simpleText(from: renderer["title"]),
+            viewCountText: simpleText(from: views?["shortViewCount"])
+                ?? simpleText(from: views?["viewCount"]),
+            publishedText: simpleText(from: renderer["relativeDateText"])
+                ?? simpleText(from: renderer["dateText"])
         )
     }
 

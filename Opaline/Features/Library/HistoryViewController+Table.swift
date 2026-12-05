@@ -68,6 +68,28 @@ extension HistoryViewController: UITableViewDataSource, UITableViewDelegate {
         videoRouter.open(video: video, from: self)
     }
 
+    func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool {
+        HistorySettings.showsLocalHistory && !isLoadingInitial
+    }
+
+    func tableView(
+        _ tableView: UITableView,
+        titleForDeleteConfirmationButtonForRowAt indexPath: IndexPath
+    ) -> String? {
+        "library.history.remove".localized
+    }
+
+    func tableView(
+        _ tableView: UITableView,
+        commit editingStyle: UITableViewCell.EditingStyle,
+        forRowAt indexPath: IndexPath
+    ) {
+        guard editingStyle == .delete else {
+            return
+        }
+        removeFromLocalHistory(at: indexPath)
+    }
+
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         let title = isLoadingInitial ? "" : videos[indexPath.row].title
         return SubscriptionVideoCell.rowHeight(forWidth: tableView.bounds.width, title: title)

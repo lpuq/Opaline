@@ -6,6 +6,11 @@ extension ShortsViewController {
     /// Uses the prefetched stream when the swipe beat the resolver to it.
     func startPlayback(of videoId: String) {
         logShortsTiming("playback start")
+        if let short = videos.first(where: { $0.id == videoId }) {
+            var entry = short
+            entry.isShort = true
+            LocalHistoryStore.shared.recordWatch(entry)
+        }
         // Already pre-rolled behind the current short: this is the path that
         // starts on the first frame instead of a poster.
         if playerView.advance(to: videoId, watchService: watchService) {

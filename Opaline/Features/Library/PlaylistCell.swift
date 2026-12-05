@@ -3,9 +3,9 @@ import UIKit
 final class PlaylistCell: UITableViewCell {
     static let reuseId = "PlaylistCell"
 
-    private let thumb = ThumbnailImageView(frame: .zero)
-    private let titleLabel = UILabel()
-    private let countLabel = UILabel()
+    let thumb = ThumbnailImageView(frame: .zero)
+    let titleLabel = UILabel()
+    let countLabel = UILabel()
 
     override init(
         style: UITableViewCell.CellStyle,
@@ -87,6 +87,7 @@ final class PlaylistCell: UITableViewCell {
     }
 
     func configure(with playlist: Playlist) {
+        resetLocalStyle()
         applyTheme()
         titleLabel.text = playlist.title
         if let count = playlist.itemCount {
@@ -105,5 +106,6 @@ final class PlaylistCell: UITableViewCell {
         thumb.cancel()
         titleLabel.text = nil
         countLabel.text = nil
+        resetLocalStyle()
     }
 }

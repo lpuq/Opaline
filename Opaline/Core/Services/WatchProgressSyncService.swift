@@ -23,7 +23,10 @@ final class WatchProgressSyncService {
     }
 
     func sync() {
+        // With history kept on the device, YouTube's copy is not the truth
+        // and its (paused) history would only overwrite local progress.
         guard !isSyncing,
+              HistorySettings.sendsToYouTube,
               OAuthClient.shared.isSignedIn
         else {
             return

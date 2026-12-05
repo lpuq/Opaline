@@ -1,0 +1,176 @@
+name: Release + SideStore source (local-history fork)
+
+# Every push to main builds an unsigned IPA, publishes it as a GitHub release
+# tagged lh-<version>, and redeploys the SideStore/AltStore source to GitHub
+# Pages at https://<owner>.github.io/<repo>/apps.json. Nothing to click per
+# release.
+#
+# One-time setup: Settings → Pages → Build and deployment → Source:
+# "GitHub Actions" (or: gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow).
+#
+# Upstream's own workflows (build-release.yml, publish-source.yml) only run in
+# verback2308's repository; this one only runs in forks.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "screenshots/**"
+      - "source/**"
+  workflow_dispatch:
+    inputs:
+      source_only:
+        description: "Only redeploy the SideStore source page (no new build)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository_owner != 'verback2308' && !inputs.source_only
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # tags for version computation, full history for build number
+
+      - name: Names for this fork
+        id: names
+        run: |
+          OWNER=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          REPO=${GITHUB_REPOSITORY#*/}
+          # Its own bundle id: installs beside upstream Opaline, and a store
+          # that also has upstream's source can never "update" this one into it.
+          echo "bundle_id=io.github.$OWNER.opaline-localhistory" >> "$GITHUB_OUTPUT"
+          echo "pages_host=$OWNER.github.io/$REPO" >> "$GITHUB_OUTPUT"
+
+      # Same toolchain pins as upstream's build-release.yml.
+      - name: Pin SwiftLint 0.63.3
+        run: |
+          curl -sL -o "$RUNNER_TEMP/swiftlint.zip" \
+            https://github.com/realm/SwiftLint/releases/download/0.63.3/portable_swiftlint.zip
+          unzip -oq "$RUNNER_TEMP/swiftlint.zip" -d "$RUNNER_TEMP/swiftlint"
+          sudo install -m 755 "$RUNNER_TEMP/swiftlint/swiftlint" "$(brew --prefix)/bin/swiftlint"
+          swiftlint version
+
+      - name: Install ldid-procursus
+        run: |
+          brew unlink ldid 2>/dev/null || true
+          brew install ldid-procursus
+          ldid 2>&1 | head -1
+
+      - name: Configure local build settings
+        env:
+          PAGES_HOST: ${{ steps.names.outputs.pages_host }}
+        run: |
+          cp Config/Local.xcconfig.example Config/Local.xcconfig
+          # The in-app update check polls this fork's own source.
+          # `//` starts a comment in xcconfig — hence the `$()` split.
+          sed -i '' '/^APP_MANIFEST_URL/d' Config/Local.xcconfig
+          printf 'APP_MANIFEST_URL = https:/$()/%s/apps.json\n' "$PAGES_HOST" \
+            >> Config/Local.xcconfig
+          cat Config/Local.xcconfig
+
+      - name: Compute release version
+        id: version
+        run: |
+          git fetch --tags --force --quiet
+          MARKETING=$(sed -n 's/.*MARKETING_VERSION = \([^;]*\);.*/\1/p' \
+            Opaline.xcodeproj/project.pbxproj | head -1)
+          MAJOR_MINOR=$(echo "$MARKETING" | cut -d. -f1,2)
+          PATCH=$(echo "$MARKETING" | cut -d. -f3)
+          PATCH=${PATCH:-0}
+          VERSION="$MAJOR_MINOR.$PATCH"
+          # Upstream's MARKETING_VERSION is the floor; every fork release gets
+          # its own patch number so SideStore always sees a newer version.
+          while git rev-parse -q --verify "refs/tags/lh-$VERSION" >/dev/null; do
+            PATCH=$((PATCH + 1))
+            VERSION="$MAJOR_MINOR.$PATCH"
+          done
+          BUILD=$(git rev-list --count HEAD)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "marketing=$MARKETING" >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION, build $BUILD (upstream $MARKETING)"
+
+      - name: Build IPA
+        env:
+          IPA_VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build }}
+          UPDATE_SOURCE: "0"
+          XCODEBUILD_EXTRA_ARGS: CODE_SIGNING_ALLOWED=NO
+          RELEASE_BUNDLE_ID: ${{ steps.names.outputs.bundle_id }}
+        run: |
+          ./make_ipa.sh
+          mv "Opaline_${IPA_VERSION}.ipa" "OpalineLocalHistory_${IPA_VERSION}.ipa"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          MARKETING: ${{ steps.version.outputs.marketing }}
+        run: |
+          PREV=$(git tag --list 'lh-*' --sort=-v:refname | head -1)
+          {
+            echo "Opaline $MARKETING with on-device watch history. Built from ${GITHUB_SHA:0:7}."
+            echo
+            if [ -n "$PREV" ]; then
+              echo "**Changes since $PREV**"
+              echo
+              git log --no-merges --format='- %s' "$PREV..HEAD" | head -40
+            else
+              echo "- First release of the local-history fork."
+            fi
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "lh-$VERSION" \
+            "OpalineLocalHistory_${VERSION}.ipa" \
+            --title "Opaline (Local History) $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --target "$GITHUB_SHA"
+
+  pages:
+    needs: build
+    # Also runs when `build` was skipped by the source-only switch.
+    if: >-
+      always() && github.repository_owner != 'verback2308' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the source from published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          OWNER=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          REPO=${GITHUB_REPOSITORY#*/}
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          python3 scripts/make_fork_source.py \
+            --releases "$RUNNER_TEMP/releases.json" \
+            --repo "$GITHUB_REPOSITORY" \
+            --bundle-id "io.github.$OWNER.opaline-localhistory" \
+            --pages-url "https://$OWNER.github.io/$REPO" \
+            --out site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

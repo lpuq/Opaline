@@ -5,6 +5,11 @@ import UIKit
 extension WatchViewController {
     /// Fetched when the watch page loads so the sheet opens without a wait.
     func prefetchPlaylistOptions() {
+        // Local playlists are known right away; the account's arrive below.
+        updateSaveButton()
+        guard OAuthClient.shared.isSignedIn else {
+            return
+        }
         let videoId = watchPage?.video.id ?? initialVideo.id
         playlistClient.fetchAddToPlaylistOptions(
             videoId: videoId
@@ -25,6 +30,11 @@ extension WatchViewController {
             presentPlaylistPicker(options)
             return
         }
+        // Signed out there are only local playlists to offer.
+        guard OAuthClient.shared.isSignedIn else {
+            presentPlaylistPicker(nil)
+            return
+        }
         saveButton.isEnabled = false
         let videoId = watchPage?.video.id ?? initialVideo.id
         playlistClient.fetchAddToPlaylistOptions(
@@ -39,7 +49,8 @@ extension WatchViewController {
                     self?.presentPlaylistPicker(options)
                 case .failure(let error):
                     AppLog.player("playlist options failed: \(error)")
-                    self?.showSaveError()
+                    // Local playlists still work without the account's list.
+                    self?.presentPlaylistPicker(nil)
                 }
             }
         }
@@ -47,40 +58,28 @@ extension WatchViewController {
 
     /// Accent when the video sits in at least one playlist.
     func updateSaveButton() {
+        let videoId = watchPage?.video.id ?? initialVideo.id
         let saved = playlistOptions?.contains { $0.isAdded } == true
+            || LocalPlaylistStore.shared.isSaved(videoId: videoId)
         saveButton.tintColor = saved
             ? ThemeManager.shared.accent
             : ThemeManager.shared.primaryText
     }
 
+    /// The shared save menu: local playlists in gold, then the account's.
     private func presentPlaylistPicker(
-        _ options: [PlaylistAddOption]
+        _ options: [PlaylistAddOption]?
     ) {
-        let sheet = UIAlertController(
-            title: "player.action.saveTo".localized,
-            message: nil,
-            preferredStyle: .actionSheet
-        )
-        for option in options {
-            sheet.addAction(UIAlertAction(
-                title: option.isAdded
-                    ? "✓ \(option.title)"
-                    : option.title,
-                style: .default
-            ) { [weak self] _ in
+        VideoActionMenu.presentSaveMenu(
+            for: watchPage?.video ?? initialVideo,
+            from: self,
+            anchor: saveButton,
+            online: OnlinePlaylistChoices(options: options) { [weak self] option in
                 self?.toggle(option)
-            })
+            }
+        ) { [weak self] in
+            self?.updateSaveButton()
         }
-        sheet.addAction(UIAlertAction(
-            title: "common.cancel".localized,
-            style: .cancel
-        ))
-        // iPad presents action sheets as popovers and crashes without an anchor.
-        if let popover = sheet.popoverPresentationController {
-            popover.sourceView = saveButton
-            popover.sourceRect = saveButton.bounds
-        }
-        present(sheet, animated: true)
     }
 
     /// Tapping a ticked playlist removes the video, matching the web UI.

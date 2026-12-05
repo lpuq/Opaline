@@ -19,7 +19,8 @@ extension SettingsViewController {
         .sponsorBlock: "settings.section.sponsorblock",
         .cache: "settings.section.cache",
         .debug: "settings.section.debug",
-        .downloads: "settings.section.downloads"
+        .downloads: "settings.section.downloads",
+        .history: "settings.section.history"
     ]
 
     private static let rowPages: [Row: Page] = [
@@ -30,7 +31,8 @@ extension SettingsViewController {
         .pageSponsorBlock: .sponsorBlock,
         .pageCache: .cache,
         .pageDownloads: .downloads,
-        .pageDebug: .debug
+        .pageDebug: .debug,
+        .pageHistory: .history
     ]
 
     var pageTitle: String { Self.title(for: page) }
@@ -55,6 +57,8 @@ extension SettingsViewController {
             return debugSections
         case .downloads:
             return downloadsSections
+        case .history:
+            return historySections
         }
     }
 
@@ -67,7 +71,7 @@ extension SettingsViewController {
                 footer: nil,
                 rows: [
                     .pageAppearance, .pageLanguage,
-                    .pagePlayback, .pageShorts, .pageDownloads,
+                    .pagePlayback, .pageHistory, .pageShorts, .pageDownloads,
                     .notificationSettings, .pageSponsorBlock,
                     .pageCache, .pageDebug
                 ]

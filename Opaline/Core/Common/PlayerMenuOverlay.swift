@@ -6,6 +6,8 @@ struct PlayerMenuItem {
     var isDestructive = false
     /// Asset catalog name of a template icon shown leading the title.
     var iconName: String?
+    /// Overrides the row colour (icon and title); destructive still wins.
+    var tint: UIColor?
     let handler: (() -> Void)?
 }
 

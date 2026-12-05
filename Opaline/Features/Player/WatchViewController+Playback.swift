@@ -15,11 +15,26 @@ extension WatchViewController {
             let seconds = CMTimeGetSeconds(duration)
             return seconds.isFinite ? seconds : 0
         }
+        playbackFacade.onPlaybackStarted = { [weak self] videoId in
+            self?.recordInLocalHistory(videoId: videoId)
+        }
         playbackFacade.start(
             videoId: initialVideo.id,
             apiClient: client,
             cancellationToken: pageLoadToken
         )
+    }
+
+    private func recordInLocalHistory(videoId: String) {
+        guard initialVideo.id == videoId else {
+            return
+        }
+        LocalHistoryStore.shared.recordWatch(initialVideo)
+        // The page can land before playback does; it fills in what the card
+        // lacked (all of it, for a deep link).
+        if let page = watchPage, page.video.id == videoId {
+            LocalHistoryStore.shared.updateMetadata(page.video)
+        }
     }
 
     func attachPlayer(

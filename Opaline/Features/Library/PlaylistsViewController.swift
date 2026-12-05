@@ -2,13 +2,17 @@ import UIKit
 
 final class PlaylistsViewController: UIViewController {
     private let service: PlaylistService
-    private let channelViewControllerFactory: (
+    let channelViewControllerFactory: (
         String,
         String
     ) -> UIViewController
-    private let videoRouter: VideoRouter
+    let videoRouter: VideoRouter
     private var playlists: [Playlist] = []
-    private let tableView = UITableView()
+    /// The on-device playlists, listed above the account's in gold.
+    var localPlaylists: [LocalPlaylist] = []
+    /// Why the account's section is empty, when it is.
+    private var onlineFooter: String?
+    let tableView = UITableView()
     private let spinner = UIActivityIndicatorView(style: .white)
     private let emptyLabel = UILabel()
     private lazy var topBarHider = TopBarAutoHider(owner: self)
@@ -45,6 +49,7 @@ final class PlaylistsViewController: UIViewController {
             name: ThemeManager.didChangeNotification,
             object: nil
         )
+        observeLocalPlaylists()
         if OAuthClient.shared.isSignedIn {
             loadPlaylists()
         } else {
@@ -129,10 +134,11 @@ final class PlaylistsViewController: UIViewController {
         ])
     }
 
+    /// Local playlists work signed out, so the list stays; only the
+    /// account's section says what it is missing.
     private func showSignInRequired() {
-        tableView.isHidden = true
-        emptyLabel.text = "library.playlists.signIn".localized
-        emptyLabel.isHidden = false
+        onlineFooter = "library.playlists.signIn".localized
+        tableView.reloadData()
     }
 
     @objc
@@ -157,9 +163,8 @@ final class PlaylistsViewController: UIViewController {
                         self?.emptyLabel.isHidden = true
                     }
                 case .failure:
-                    self?.emptyLabel.text =
-                        "library.playlists.loadFailed".localized
-                    self?.emptyLabel.isHidden = false
+                    self?.onlineFooter = "library.playlists.loadFailed".localized
+                    self?.tableView.reloadData()
                 }
             }
         }
@@ -181,17 +186,55 @@ extension PlaylistsViewController: ScrollableToTop {
 // MARK: - DataSource / Delegate
 
 extension PlaylistsViewController: UITableViewDataSource, UITableViewDelegate {
+    func numberOfSections(in tableView: UITableView) -> Int { 2 }
+
     func tableView(
         _ tableView: UITableView,
         numberOfRowsInSection section: Int
     ) -> Int {
-        playlists.count
+        section == Self.localSection ? localPlaylists.count + 1 : playlists.count
+    }
+
+    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        section == Self.localSection
+            ? "localPlaylist.section.local".localized
+            : "localPlaylist.section.youtube".localized
+    }
+
+    func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        section == Self.localSection ? nil : onlineFooter
+    }
+
+    func tableView(
+        _ tableView: UITableView,
+        willDisplayHeaderView view: UIView,
+        forSection section: Int
+    ) {
+        styleHeader(view, section: section)
+    }
+
+    func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool {
+        isLocalPlaylistRow(indexPath)
+    }
+
+    func tableView(
+        _ tableView: UITableView,
+        commit editingStyle: UITableViewCell.EditingStyle,
+        forRowAt indexPath: IndexPath
+    ) {
+        guard editingStyle == .delete else {
+            return
+        }
+        confirmDeleteLocal(at: indexPath)
     }
 
     func tableView(
         _ tableView: UITableView,
         cellForRowAt indexPath: IndexPath
     ) -> UITableViewCell {
+        if indexPath.section == Self.localSection {
+            return localCell(for: indexPath)
+        }
         guard let cell = tableView.dequeueReusableCell(
             withIdentifier: PlaylistCell.reuseId,
             for: indexPath
@@ -207,6 +250,10 @@ extension PlaylistsViewController: UITableViewDataSource, UITableViewDelegate {
         didSelectRowAt indexPath: IndexPath
     ) {
         tableView.deselectRow(at: indexPath, animated: true)
+        if indexPath.section == Self.localSection {
+            didSelectLocal(at: indexPath)
+            return
+        }
         let playlist = playlists[indexPath.row]
         let targetNav = navigationController?.parent?
             .navigationController ?? navigationController

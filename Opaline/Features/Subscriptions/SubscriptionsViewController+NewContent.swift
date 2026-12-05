@@ -88,6 +88,12 @@ private extension SubscriptionsViewController {
         guard !isLoadingNewContentHistory else {
             return
         }
+        // With history kept on the device, YouTube's copy is paused or
+        // empty; what was watched is in the local store.
+        if HistorySettings.showsLocalHistory {
+            finishHistoryFetch(Set(LocalHistoryStore.shared.videos.map(\.id)))
+            return
+        }
         isLoadingNewContentHistory = true
         historyService.fetchHistory { [weak self] result in
             DispatchQueue.main.async {
