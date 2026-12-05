@@ -9,7 +9,12 @@ import Foundation
 /// `WatchProgressStore` and `LocalHistoryStore`, and nothing goes to YouTube.
 /// That is how it runs whenever `HistorySettings.sendsToYouTube` is off.
 final class WatchtimeTracker {
-    private static let pingInterval: TimeInterval = 15
+    /// How often the position is saved on the device. Short on purpose: the
+    /// tick is two in-memory writes, and whatever played since the last one
+    /// is all that can be lost if the player is gone before `stop()` runs.
+    private static let tickInterval: TimeInterval = 2
+    /// The first watchtime ping goes to YouTube this far into the session.
+    private static let firstReportDelay: TimeInterval = 15
     /// How often the position actually goes to YouTube. The local resume
     /// position still moves on every tick because that costs nothing, but a
     /// two-hour video woke the radio 488 times to report a position the server
@@ -26,6 +31,12 @@ final class WatchtimeTracker {
     private var sessionStart: Date?
     private var lastPingedPosition: TimeInterval?
     private var lastReported: Date?
+    /// The last position and duration the player reported. `stop()` falls
+    /// back on them: closing the screen or switching videos detaches the
+    /// player before the tracker is stopped, and a detached player reads 0,
+    /// which used to throw away everything since the last tick.
+    private var lastKnownPosition: TimeInterval = 0
+    private var lastKnownDuration: TimeInterval = 0
 
     /// Provides current playback position (seconds).
     /// Set by the host view controller before or after start().
@@ -52,10 +63,10 @@ final class WatchtimeTracker {
                 return
             }
             pingTimer = Timer.scheduledTimer(
-                withTimeInterval: Self.pingInterval,
+                withTimeInterval: Self.tickInterval,
                 repeats: true
             ) { [weak self] _ in
-                self?.sendWatchtimePing()
+                self?.tick()
             }
         }
         AppLog.log(
@@ -75,6 +86,8 @@ final class WatchtimeTracker {
         sessionStart = nil
         lastPingedPosition = nil
         lastReported = nil
+        lastKnownPosition = 0
+        lastKnownDuration = 0
     }
 
     // MARK: - Private
@@ -83,17 +96,23 @@ final class WatchtimeTracker {
         timeProvider?() ?? 0
     }
 
+    /// Remembers what the player reports while it is still there to ask.
+    private func noteKnown(position: TimeInterval) {
+        lastKnownPosition = position
+        let duration = durationProvider?() ?? 0
+        if duration.isFinite, duration > 0 {
+            lastKnownDuration = duration
+        }
+    }
+
     /// Mirrors the position we just reported into the local store, so
     /// reopening the video resumes where this device left off instead
     /// of where the server's last sync thought it was.
     private func recordLocalProgress(_ position: TimeInterval) {
-        guard let videoId,
-              let duration = durationProvider?(),
-              duration > 0, position > 0
-        else {
+        guard let videoId, lastKnownDuration > 0, position > 0 else {
             return
         }
-        let fraction = min(position / duration, 1)
+        let fraction = min(position / lastKnownDuration, 1)
         WatchProgressStore.shared.setLocalFraction(
             videoId: videoId,
             fraction: fraction
@@ -110,7 +129,7 @@ final class WatchtimeTracker {
         fire(baseURL: urls.playbackURL, extra: extra)
     }
 
-    private func sendWatchtimePing() {
+    private func tick() {
         guard videoId != nil else {
             return
         }
@@ -119,20 +138,28 @@ final class WatchtimeTracker {
         // for as long as the screen is open — an app left on a pause overnight
         // was reporting the same second four times a minute. Nothing to report
         // means nothing to send.
-        guard pos != lastPingedPosition else {
+        guard pos > 0, pos != lastPingedPosition else {
             return
         }
         lastPingedPosition = pos
+        noteKnown(position: pos)
         recordLocalProgress(pos)
-        guard let urls else {
+        sendWatchtimePingIfDue(pos)
+    }
+
+    private func sendWatchtimePingIfDue(_ pos: TimeInterval) {
+        guard let urls, let sessionStart else {
             return
         }
         // Whatever is not reported now is carried by the next ping or by the
         // final one on close: each carries the absolute position, not a delta.
-        if let last = lastReported, Date().timeIntervalSince(last) < Self.reportInterval {
+        let now = Date()
+        let due = lastReported.map { now.timeIntervalSince($0) >= Self.reportInterval }
+            ?? (now.timeIntervalSince(sessionStart) >= Self.firstReportDelay)
+        guard due else {
             return
         }
-        lastReported = Date()
+        lastReported = now
         let extra = "ver=2&cpn=\(cpn)"
             + "&cmt=\(fmt(pos))&el=detailpage"
             + "&st=0&et=\(fmt(pos))"
@@ -144,7 +171,11 @@ final class WatchtimeTracker {
     }
 
     private func sendFinalPing() {
-        let pos = currentPosition()
+        let live = currentPosition()
+        if live > 0 {
+            noteKnown(position: live)
+        }
+        let pos = lastKnownPosition
         guard pos > 0 else {
             return
         }

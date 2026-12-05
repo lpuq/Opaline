@@ -6,7 +6,7 @@ A small fork of [Opaline](https://github.com/verback2308/Opaline) that keeps you
 
 - **Library → History lists what you watched on this device.** That includes videos and Shorts, with progress bars. You don't need to be signed in. Swipe left on a row to remove it.
 - **Nothing about your viewing is reported to YouTube.** Upstream Opaline records history by sending YouTube's "watchtime" pings from your signed-in session. This fork doesn't send them unless you turn that on. It also stops pulling your account history to sync progress bars, because that would overwrite the local progress.
-- **Resume works when you're signed out.** Upstream only saved your position while signed in.
+- **Videos pick up where you left off**, signed in or out. Your position is saved every 2 seconds and again when you close the player or switch videos, and anything past the first 5 seconds resumes. Upstream only saved it while signed in, every 15 seconds, lost the last stretch on close, and only resumed after 3% of the video.
 - **The new-upload dots on Subscriptions use the local history** to tell which videos you've already seen.
 - **Settings → History** has three controls:
   - *Save Watch History*: pauses or resumes the local history.

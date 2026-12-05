@@ -30,6 +30,9 @@ final class WatchProgressStore {
     /// source resumed anyway.
     var suppressResume = false
     private let maxEntries = 200
+    /// Less than this far in counts as not started: opening the video again
+    /// starts over. Anything past it picks up where it was left.
+    private let minResumeSeconds: Double = 5
     private let persistDebounceInterval: TimeInterval = 5
     /// How long a locally recorded position outranks the server.
     private let serverGrace: TimeInterval = 5 * 60
@@ -77,6 +80,12 @@ final class WatchProgressStore {
         videoId: String,
         fraction: Double
     ) {
+        // The server's progress is the account's history, which the on-device
+        // history replaces; a stale value from it would overwrite where this
+        // device left off.
+        guard !HistorySettings.showsLocalHistory else {
+            return
+        }
         lock.lock()
         if !isLocallyFreshLocked(videoId) {
             fractions[videoId] = fraction
@@ -98,7 +107,7 @@ final class WatchProgressStore {
         }
         fractions[videoId] = fraction
         localTimes[videoId] = Date().timeIntervalSince1970
-        trimLocked()
+        trimLocked(keeping: videoId)
         lock.unlock()
         schedulePersist()
     }
@@ -142,16 +151,6 @@ final class WatchProgressStore {
         return WatchProgress(fraction: frac)
     }
 
-    /// Forgets one video's progress, for a row removed from the on-device
-    /// history.
-    func remove(videoId: String) {
-        lock.lock()
-        fractions.removeValue(forKey: videoId)
-        localTimes.removeValue(forKey: videoId)
-        lock.unlock()
-        schedulePersist()
-    }
-
     /// Where playback should pick this video up, or nil when it should start
     /// from the beginning (barely watched, or watched to the end). One place
     /// for the rule, because both the player shell and the sources building
@@ -177,10 +176,11 @@ final class WatchProgressStore {
         }
         guard let duration, duration > 0,
               let prog = progress(forVideoId: videoId),
-              prog.shouldShow, prog.fraction < 0.97 else {
+              prog.fraction < 0.97 else {
             return nil
         }
-        return prog.fraction * duration
+        let seconds = prog.fraction * duration
+        return seconds >= minResumeSeconds ? seconds : nil
     }
 
     func clearAll() {
@@ -212,14 +212,16 @@ final class WatchProgressStore {
 
     /// Caps the table and drops local stamps that have aged out of
     /// the grace window. Call with `lock` held.
-    private func trimLocked() {
+    /// `keeping` is the video just written, which must not be the one the
+    /// trim happens to pick: dictionary order is arbitrary.
+    private func trimLocked(keeping kept: String? = nil) {
         let cutoff = Date().timeIntervalSince1970 - serverGrace
         localTimes = localTimes.filter { $0.value >= cutoff }
         guard fractions.count > maxEntries else {
             return
         }
         let excess = fractions.count - maxEntries
-        fractions.keys.prefix(excess).forEach {
+        fractions.keys.filter { $0 != kept }.prefix(excess).forEach {
             fractions.removeValue(forKey: $0)
         }
     }
@@ -282,5 +284,16 @@ final class WatchProgressStore {
             self.pendingWork = nil
             self.writeToDefaults()
         }
+    }
+}
+
+extension WatchProgressStore {
+    /// Forgets one video's progress, for a row removed from local history.
+    func remove(videoId: String) {
+        lock.lock()
+        fractions.removeValue(forKey: videoId)
+        localTimes.removeValue(forKey: videoId)
+        lock.unlock()
+        schedulePersist()
     }
 }
