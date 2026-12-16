@@ -35,7 +35,10 @@ concurrency:
 jobs:
   build:
     if: github.repository_owner != 'verback2308' && !inputs.source_only
-    runs-on: macos-15
+    # Intel, not Apple Silicon: the arm64 macos-15 pool was short of runners
+    # for hours and cancelled jobs it never started. Both images ship the
+    # same default Xcode (16.4, which still targets iOS 12).
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v5
         with:
