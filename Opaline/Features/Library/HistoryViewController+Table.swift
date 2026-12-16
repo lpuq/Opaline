@@ -17,6 +17,7 @@ extension HistoryViewController: UITableViewDataSource, UITableViewDelegate {
         ) as? SubscriptionVideoCell else {
             return UITableViewCell()
         }
+        cell.isCompact = ListArea.library.isCompact
         if isLoadingInitial {
             cell.configureSkeleton()
             return cell
@@ -92,7 +93,11 @@ extension HistoryViewController: UITableViewDataSource, UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         let title = isLoadingInitial ? "" : videos[indexPath.row].title
-        return SubscriptionVideoCell.rowHeight(forWidth: tableView.bounds.width, title: title)
+        return SubscriptionVideoCell.rowHeight(
+            forWidth: tableView.bounds.width,
+            title: title,
+            compact: ListArea.library.isCompact
+        )
     }
 
     func tableView(

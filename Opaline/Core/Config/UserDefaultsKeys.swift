@@ -153,4 +153,11 @@ enum UserDefaultsKeys {
         /// Bool; absent = on. Off pauses the local history.
         static let saveOnDevice = "history_saveOnDevice"
     }
+
+    enum ListStyle {
+        /// Bool per `ListArea`; absent = big cards.
+        static func compact(_ area: String) -> String {
+            "listStyle_compact_\(area)"
+        }
+    }
 }

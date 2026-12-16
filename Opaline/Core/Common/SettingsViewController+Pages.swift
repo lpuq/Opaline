@@ -105,6 +105,11 @@ extension SettingsViewController {
                 header: nil,
                 footer: "settings.footer.thumbnailQuality".localized,
                 rows: [.thumbnailQuality]
+            ),
+            Section(
+                header: nil,
+                footer: "settings.footer.listStyle".localized,
+                rows: [.listStyle]
             )
         ]
     }

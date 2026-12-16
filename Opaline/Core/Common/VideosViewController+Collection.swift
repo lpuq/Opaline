@@ -69,6 +69,13 @@ extension VideosViewController {
         collectionView?.refreshControl?.endRefreshing()
     }
 
+    /// Cards or compact rows flipped in Settings: new sizes, new layouts.
+    @objc
+    func listStyleDidChange() {
+        updateItemSize()
+        collectionView?.reloadData()
+    }
+
     func shortCell(
         in collectionView: UICollectionView,
         at indexPath: IndexPath
@@ -81,6 +88,11 @@ extension VideosViewController {
         return cell
     }
 
+    /// Compact rows: as many ~400 pt rows as fit, one on a phone.
+    private func itemColumns(forWidth width: CGFloat) -> Int {
+        usesCompactRows ? max(1, Int(width / 400)) : columns
+    }
+
     func updateItemSize() {
         guard let collectionView,
               let layout = collectionView
@@ -91,12 +103,15 @@ extension VideosViewController {
         }
         let inset = layout.sectionInset.left
             + layout.sectionInset.right
+        let cols = itemColumns(forWidth: collectionView.bounds.width)
         let spacing = layout.minimumInteritemSpacing
-            * CGFloat(max(columns - 1, 0))
+            * CGFloat(max(cols - 1, 0))
         let available = collectionView.bounds.width
             - inset - spacing
-        let width = floor(available / CGFloat(columns))
-        let height: CGFloat = usesShortsGrid
+        let width = floor(available / CGFloat(cols))
+        let height: CGFloat = usesCompactRows
+            ? ListStyle.compactRowHeight
+            : usesShortsGrid
             ? width * ShortThumbnailCell.aspectRatio
                 + ShortThumbnailCell.captionHeight
             : width * (9.0 / 16.0) + 92
@@ -148,7 +163,9 @@ extension VideosViewController: UICollectionViewDataSource {
         else {
             return UICollectionViewCell()
         }
-        cell.forceGridLayout = true
+        // A compact row is a short, full-width cell; `VideoCell` lays that
+        // out side by side on its own once the grid is not forced.
+        cell.forceGridLayout = !usesCompactRows
         if isLoadingInitial {
             cell.configureSkeleton()
             return cell
@@ -159,7 +176,7 @@ extension VideosViewController: UICollectionViewDataSource {
             self?.openChannel(for: video)
         }
         cell.onMenuTap = { [weak self] anchor in
-            self?.presentVideoMenu(video, anchor: anchor)
+            self?.showMenu(for: video, anchor: anchor)
         }
         return cell
     }
@@ -183,7 +200,7 @@ extension VideosViewController: UICollectionViewDataSource {
             self?.openChannel(for: video)
         }
         cell.onMenuTap = { [weak self] video, anchor in
-            self?.presentVideoMenu(video, anchor: anchor)
+            self?.showMenu(for: video, anchor: anchor)
         }
         cell.onNearEnd = { [weak self] in
             self?.loadMoreInRail(section: section)

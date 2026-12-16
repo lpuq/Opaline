@@ -1,7 +1,7 @@
 import UIKit
 
 final class PlaylistsViewController: UIViewController {
-    private let service: PlaylistService
+    let service: PlaylistService
     let channelViewControllerFactory: (
         String,
         String

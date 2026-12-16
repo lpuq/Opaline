@@ -38,6 +38,12 @@ extension HistoryViewController {
             name: HistorySettings.modeDidChangeNotification,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(listStyleDidChange),
+            name: ListStyle.didChangeNotification,
+            object: nil
+        )
     }
 
     func reloadLocalHistory() {
@@ -81,5 +87,10 @@ extension HistoryViewController {
     @objc
     private func historyModeDidChange() {
         applyHistoryMode()
+    }
+
+    @objc
+    private func listStyleDidChange() {
+        tableView.reloadData()
     }
 }

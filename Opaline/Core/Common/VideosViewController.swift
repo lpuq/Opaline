@@ -38,6 +38,12 @@ class VideosViewController: UIViewController, ScrollableToTop {
     var loadingRailSections: Set<Int> = []
 
     var currentContinuation: String? { continuationToken }
+    /// The list-style setting this screen follows; nil keeps big cards.
+    var listArea: ListArea? { nil }
+    /// Compact rows, never for shelf rails or the Shorts grid.
+    var usesCompactRows: Bool {
+        listArea?.isCompact == true && !useRails && !usesShortsGrid
+    }
     var videoCount: Int { sections.reduce(0) { $0 + $1.videos.count } }
 
     init(
@@ -68,6 +74,12 @@ class VideosViewController: UIViewController, ScrollableToTop {
             self,
             selector: #selector(applyTheme),
             name: ThemeManager.didChangeNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(listStyleDidChange),
+            name: ListStyle.didChangeNotification,
             object: nil
         )
     }
@@ -210,5 +222,11 @@ class VideosViewController: UIViewController, ScrollableToTop {
         let theme = ThemeManager.shared
         view.backgroundColor = theme.background
         collectionView?.backgroundColor = theme.background
+    }
+
+    /// The "..." menu of a card. In the class body so a screen whose cards
+    /// are not all videos (a channel's playlists) can answer differently.
+    func showMenu(for video: Video, anchor: UIView) {
+        presentVideoMenu(video, anchor: anchor)
     }
 }

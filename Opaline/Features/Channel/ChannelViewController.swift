@@ -38,6 +38,7 @@ final class ChannelViewController: VideosViewController {
     }()
 
     override var usesShortsGrid: Bool { currentTab == .shorts }
+    override var listArea: ListArea? { .channels }
 
     override var columns: Int {
         // Shorts are narrow, so they tile several to a row even on a phone.
@@ -185,5 +186,19 @@ final class ChannelViewController: VideosViewController {
             return
         }
         openPlaylist(playlist)
+    }
+
+    /// A playlist card's menu saves the playlist whole, never as a video.
+    override func showMenu(for video: Video, anchor: UIView) {
+        guard currentTab == .playlists, let playlist = playlistLookup[video.id] else {
+            super.showMenu(for: video, anchor: anchor)
+            return
+        }
+        VideoActionMenu.presentYouTubePlaylistMenu(
+            playlist,
+            owner: playlistOwner,
+            from: self,
+            anchor: anchor
+        )
     }
 }

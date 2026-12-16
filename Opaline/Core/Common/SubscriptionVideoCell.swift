@@ -21,6 +21,15 @@ class SubscriptionVideoCell: UITableViewCell {
     let menuButton = UIButton(type: .system)
     var onMenuTap: ((UIView) -> Void)?
     var cachedTitleHeight: CGFloat = 0
+    /// Compact row instead of a big card; the screen sets it per `ListArea`.
+    var isCompact = false {
+        didSet {
+            if oldValue != isCompact {
+                cachedTitleHeight = 0
+                setNeedsLayout()
+            }
+        }
+    }
     var cachedTitleWidth: CGFloat = 0
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
@@ -194,7 +203,11 @@ class SubscriptionVideoCell: UITableViewCell {
         onMenuTap = nil
         cachedTitleHeight = 0
     }
+}
 
+// MARK: - Watch progress
+
+extension SubscriptionVideoCell {
     func applyWatchProgress(videoId: String) {
         progressVideoId = videoId
         if let prog = WatchProgressStore.shared.progress(

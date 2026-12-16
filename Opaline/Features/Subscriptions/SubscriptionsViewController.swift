@@ -82,12 +82,11 @@ class SubscriptionsViewController: UIViewController, ScrollableToTop {
         setupSignInPrompt()
         setupChannelBar()
         applyTheme()
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(applyTheme),
-            name: ThemeManager.didChangeNotification,
-            object: nil
-        )
+        for name in [ThemeManager.didChangeNotification, ListStyle.didChangeNotification] {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(applyTheme), name: name, object: nil
+            )
+        }
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleShowShortsChange),

@@ -38,6 +38,7 @@ extension SearchViewController: UITableViewDataSource {
         ) as? SubscriptionVideoCell else {
             return UITableViewCell()
         }
+        cell.isCompact = ListArea.search.isCompact
         let video = results[indexPath.row]
         cell.configure(with: video)
         attachHandlers(to: cell, video: video)
@@ -152,7 +153,8 @@ extension SearchViewController: UITableViewDelegate {
         }
         return SubscriptionVideoCell.rowHeight(
             forWidth: tableView.bounds.width,
-            title: results[indexPath.row].title
+            title: results[indexPath.row].title,
+            compact: ListArea.search.isCompact
         )
     }
 

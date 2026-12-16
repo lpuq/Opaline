@@ -52,7 +52,7 @@ extension WatchViewController: UICollectionViewDataSource {
         }
         let isLandscape =
             view.bounds.width > view.bounds.height
-        cell.forceGridLayout = !isLandscape
+        cell.forceGridLayout = !isLandscape && !ListArea.recommendations.isCompact
         cell.configure(with: video)
         configureChannelNavigation(for: cell, video: video)
         return cell
@@ -245,5 +245,16 @@ extension WatchViewController: PlaybackContext {
 extension Collection {
     subscript(safe index: Index) -> Element? {
         indices.contains(index) ? self[index] : nil
+    }
+}
+
+// MARK: - Cards or compact rows
+
+extension WatchViewController {
+    /// The Recommendations setting flipped: new item size, new cell layouts.
+    @objc
+    func listStyleDidChange() {
+        updateRelatedLayout(isLandscape: view.bounds.width > view.bounds.height)
+        relatedCollectionView.reloadData()
     }
 }

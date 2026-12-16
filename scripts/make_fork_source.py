@@ -32,7 +32,9 @@ DESCRIPTION = (
     "is saved locally and listed under Library → History; nothing about it "
     "is reported to YouTube unless you turn that on in Settings → History. "
     "It also adds local playlists, marked in gold, that work with or without "
-    "an account and can be sorted or ordered by hand. "
+    "an account and can be sorted or ordered by hand, saved YouTube "
+    "playlists that stay in sync with their owner, and a compact list "
+    "layout you can pick for each part of the app. "
     "Everything else is upstream Opaline: SponsorBlock, Return YouTube "
     "Dislike, downloads, no ads."
 )

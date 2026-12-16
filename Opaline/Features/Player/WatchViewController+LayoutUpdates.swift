@@ -172,7 +172,9 @@ extension WatchViewController {
         let width = actual > 0 ? min(baseWidth, actual) : baseWidth
         let available = max(width - inset - spacing, 120)
         let itemWidth = floor(available / cols)
-        let itemHeight = itemWidth * (9.0 / 16.0) + 92
+        let itemHeight = ListArea.recommendations.isCompact
+            ? ListStyle.compactRowHeight
+            : itemWidth * (9.0 / 16.0) + 92
         return CGSize(width: itemWidth, height: itemHeight)
     }
 

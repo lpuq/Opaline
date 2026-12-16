@@ -553,6 +553,32 @@
 "localPlaylist.sort.channel_az" = "Channel (A–Z)";
 "localPlaylist.more.rename" = "Rename";
 "localPlaylist.more.delete" = "Delete playlist";
+/* YouTube playlists saved to the library: linked, not copied */
+"youtubePlaylist.header.owner" = "by %1$@";
+"youtubePlaylist.header.synced" = "Synced from YouTube";
+"youtubePlaylist.header.save" = "Save to Library";
+"youtubePlaylist.header.saved" = "✓ In Library";
+"youtubePlaylist.menu.remove" = "Remove from Library";
+"youtubePlaylist.saved" = "Saved to your library";
+"youtubePlaylist.removed" = "Removed from your library";
+/* Library row: "YouTube · by Blender · 15 videos" */
+"youtubePlaylist.row.prefix" = "YouTube";
+"youtubePlaylist.delete.message" = "Only the library's link is removed. The playlist itself stays on YouTube.";
+/* Cards or compact rows, per part of the app */
+"listStyle.title" = "Video Lists";
+"listStyle.section" = "Compact Rows";
+"listStyle.footer" = "Compact rows show a small thumbnail with the title and channel beside it, so more videos fit on the screen. Off shows the big cards.";
+"listStyle.area.home_feed" = "Home";
+"listStyle.area.subscriptions_feed" = "Subscriptions";
+"listStyle.area.playlist_screens" = "Playlists";
+"listStyle.area.watch_related" = "Recommendations";
+"listStyle.area.channel_pages" = "Channel Pages";
+"listStyle.area.search_results" = "Search Results";
+"listStyle.area.library_lists" = "History & Downloads";
+"listStyle.summary.cards" = "Cards";
+"listStyle.summary.compact" = "Compact";
+"listStyle.summary.mixed" = "%d compact";
+"settings.footer.listStyle" = "Big cards or compact rows, chosen for each part of the app. On Home, compact rows apply to the grid layout; shelves keep their rails.";
 "library.playlist.empty" = "No videos in this playlist";
 "library.playlist.loadFailed" = "Could not load playlist";
 

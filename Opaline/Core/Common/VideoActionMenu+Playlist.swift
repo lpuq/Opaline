@@ -15,6 +15,11 @@ extension VideoActionMenu {
         client: PlaylistService = ServiceContainer.playlists,
         engagement: EngagementService = ServiceContainer.engagement
     ) {
+        // A playlist card is saved whole, never filed as one video.
+        guard video.id.isYouTubeVideoId else {
+            saveYouTubePlaylist(playlist(fromCard: video), owner: nil, from: presenter)
+            return
+        }
         // Local playlists need no account; the account's are added when
         // there is one to ask.
         let present: ([PlaylistAddOption]?) -> Void = { options in

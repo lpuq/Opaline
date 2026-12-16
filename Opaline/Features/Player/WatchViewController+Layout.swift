@@ -55,6 +55,8 @@ extension WatchViewController {
         nc.addObserver(self, selector: #selector(applyTheme), name: tn, object: nil)
         nc.addObserver(self, selector: #selector(appDidEnterBackground), name: bg, object: nil)
         nc.addObserver(self, selector: #selector(appWillEnterForeground), name: fg, object: nil)
+        let ls = ListStyle.didChangeNotification
+        nc.addObserver(self, selector: #selector(listStyleDidChange), name: ls, object: nil)
         nc.addObserver(
             self,
             selector: #selector(queueDidChange),

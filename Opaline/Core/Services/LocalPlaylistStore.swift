@@ -28,6 +28,7 @@ final class LocalPlaylistStore {
         )[0]
         fileURL = base.appendingPathComponent(Self.fileName)
         stored = Self.load(from: fileURL)
+        migrateMisfiledPlaylists()
     }
 
     private static func load(from url: URL) -> [LocalPlaylist] {
@@ -94,7 +95,11 @@ final class LocalPlaylistStore {
     /// False when the video was already there; the list is left as it was.
     @discardableResult
     func add(_ video: Video, to id: String) -> Bool {
-        guard let playlist = playlist(id: id), !playlist.contains(videoId: video.id) else {
+        // A playlist card is not a video; it is saved with `saveLinked`.
+        guard video.id.isYouTubeVideoId,
+              let playlist = playlist(id: id),
+              !playlist.isLinked,
+              !playlist.contains(videoId: video.id) else {
             return false
         }
         let entry = LocalPlaylistEntry(video: video.strippedForLocalStorage, addedAt: Date())
@@ -196,5 +201,88 @@ final class LocalPlaylistStore {
             }
         }
         NotificationCenter.default.post(name: Self.didChangeNotification, object: self)
+    }
+}
+
+// MARK: - Saved YouTube playlists
+
+extension LocalPlaylistStore {
+    func linkedPlaylist(youtubeId: String) -> LocalPlaylist? {
+        stored.first { $0.linked?.playlistId == youtubeId }
+    }
+
+    /// Adds a YouTube playlist to the library, or hands back the entry it
+    /// already has there.
+    @discardableResult
+    func saveLinked(_ linked: LinkedYouTubePlaylist, title: String) -> LocalPlaylist {
+        if let existing = linkedPlaylist(youtubeId: linked.playlistId) {
+            return existing
+        }
+        let playlist = LocalPlaylist(title: Self.cleanTitle(title), linked: linked)
+        stored.append(playlist)
+        didChange()
+        return playlist
+    }
+
+    /// Folds in fresh details from YouTube, keeping what this copy knew and
+    /// the fresh one does not. Writes only when something changed.
+    func refreshLinked(_ fresh: LinkedYouTubePlaylist, title: String?) {
+        guard let index = stored.firstIndex(where: {
+            $0.linked?.playlistId == fresh.playlistId
+        }), let old = stored[index].linked else {
+            return
+        }
+        let merged = LinkedYouTubePlaylist(
+            playlistId: old.playlistId,
+            ownerName: fresh.ownerName ?? old.ownerName,
+            ownerChannelId: fresh.ownerChannelId ?? old.ownerChannelId,
+            videoCount: fresh.videoCount ?? old.videoCount,
+            thumbnailURL: fresh.thumbnailURL ?? old.thumbnailURL
+        )
+        let newTitle = title.map(Self.cleanTitle) ?? stored[index].title
+        guard merged.ownerName != old.ownerName
+            || merged.ownerChannelId != old.ownerChannelId
+            || merged.videoCount != old.videoCount
+            || merged.thumbnailURL != old.thumbnailURL
+            || newTitle != stored[index].title
+        else {
+            return
+        }
+        stored[index].linked = merged
+        stored[index].title = newTitle
+        didChange()
+    }
+
+    /// Earlier builds let a YouTube playlist card be saved into a local
+    /// playlist as if it were a video, which then could not be played. Each
+    /// such entry becomes a saved YouTube playlist of its own.
+    private func migrateMisfiledPlaylists() {
+        var misfiled: [LocalPlaylistEntry] = []
+        for index in stored.indices {
+            misfiled += stored[index].entries.filter { !$0.video.id.isYouTubeVideoId }
+            stored[index].entries.removeAll { !$0.video.id.isYouTubeVideoId }
+        }
+        guard !misfiled.isEmpty else {
+            return
+        }
+        for entry in misfiled where linkedPlaylist(youtubeId: entry.video.id) == nil {
+            let video = entry.video
+            // The fill-in thumbnail for a missing one is built from the id,
+            // which for a playlist points at nothing.
+            let thumb = video.thumbnailURL.contains(video.id) ? nil : video.thumbnailURL
+            let count = video.viewCount.flatMap { Int($0.filter(\.isNumber)) }
+            stored.append(LocalPlaylist(
+                title: Self.cleanTitle(video.title),
+                linked: LinkedYouTubePlaylist(
+                    playlistId: video.id,
+                    ownerName: nil,
+                    ownerChannelId: nil,
+                    videoCount: count,
+                    thumbnailURL: thumb
+                )
+            ))
+        }
+        AppLog.log("LocalPlaylists", "moved \(misfiled.count) playlist card(s) to the library")
+        didChange()
     }
 }

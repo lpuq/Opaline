@@ -35,7 +35,8 @@ final class DownloadsViewController: UIViewController {
         // rate made the whole screen blink.
         for name in [
             ThemeManager.didChangeNotification,
-            DownloadStore.didChangeNotification
+            DownloadStore.didChangeNotification,
+            ListStyle.didChangeNotification
         ] {
             NotificationCenter.default.addObserver(
                 self, selector: #selector(reload), name: name, object: nil

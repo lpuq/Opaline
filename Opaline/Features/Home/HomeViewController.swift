@@ -52,6 +52,8 @@ class HomeViewController: VideosViewController {
 
     override var useRails: Bool { HomeLayout.selected == .rails }
 
+    override var listArea: ListArea? { .home }
+
     override var columns: Int {
         if UIDevice.current.userInterfaceIdiom == .phone {
             return 1

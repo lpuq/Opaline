@@ -26,6 +26,26 @@ struct LocalPlaylistEntry: Codable {
     var addedAt: Date
 }
 
+/// A YouTube playlist saved to the library. Its videos are not copied: they
+/// are fetched from YouTube each time it opens, so the list follows whatever
+/// its owner does with it.
+struct LinkedYouTubePlaylist: Codable {
+    let playlistId: String
+    var ownerName: String?
+    var ownerChannelId: String?
+    var videoCount: Int?
+    var thumbnailURL: String?
+}
+
+extension String {
+    /// YouTube video ids are exactly 11 characters; playlist ids (PL…,
+    /// OLAK5uy_…, UU…, RD…) are longer. Tells a playlist card that arrived
+    /// dressed as a video apart from a real one.
+    var isYouTubeVideoId: Bool {
+        count == 11
+    }
+}
+
 /// A playlist kept on this device only. It works signed in or out and is
 /// never sent to the YouTube account.
 struct LocalPlaylist: Codable {
@@ -41,13 +61,19 @@ struct LocalPlaylist: Codable {
     var insertPosition: LocalPlaylistInsertPosition
     /// Always in custom order; the other sorts are applied on read.
     var entries: [LocalPlaylistEntry]
+    /// Set for a saved YouTube playlist, which has no entries of its own.
+    var linked: LinkedYouTubePlaylist?
 
     var videos: [Video] {
         sortedEntries.map(\.video)
     }
 
     var thumbnailURL: String? {
-        sortedEntries.first?.video.thumbnailURL
+        linked?.thumbnailURL ?? sortedEntries.first?.video.thumbnailURL
+    }
+
+    var isLinked: Bool {
+        linked != nil
     }
 
     private var sortedEntries: [LocalPlaylistEntry] {
@@ -74,7 +100,7 @@ struct LocalPlaylist: Codable {
         }
     }
 
-    init(title: String) {
+    init(title: String, linked: LinkedYouTubePlaylist? = nil) {
         id = Self.idPrefix + UUID().uuidString
         self.title = title
         createdAt = Date()
@@ -82,6 +108,7 @@ struct LocalPlaylist: Codable {
         sort = .custom
         insertPosition = .top
         entries = []
+        self.linked = linked
     }
 
     static func isLocal(id: String) -> Bool {

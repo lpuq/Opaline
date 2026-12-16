@@ -1,6 +1,14 @@
 import UIKit
 
 extension ChannelViewController {
+    /// This channel, as the owner of the playlists on its Playlists tab.
+    var playlistOwner: PlaylistOwner {
+        PlaylistOwner(
+            name: currentChannelPage?.info.title ?? initialChannelName,
+            channelId: channelId
+        )
+    }
+
     func playlistFeedPage(
         from playlists: [Playlist],
         continuation: String? = nil
@@ -38,7 +46,8 @@ extension ChannelViewController {
             playlist: playlist,
             service: playlistsClient,
             channelViewControllerFactory: channelViewControllerFactory,
-            videoRouter: videoRouter
+            videoRouter: videoRouter,
+            owner: playlistOwner
         )
         let targetNav = navigationController?.parent?.navigationController
             ?? navigationController

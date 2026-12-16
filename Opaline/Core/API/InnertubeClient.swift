@@ -87,6 +87,16 @@ extension InnertubeClient {
         continuation: String? = nil,
         completion: @escaping (Result<FeedPage, Error>) -> Void
     ) {
+        // Signed out there is no TV token; the web client still serves
+        // public and unlisted playlists.
+        guard OAuthClient.shared.isSignedIn else {
+            executeWebPlaylistFetch(
+                playlistId: playlistId,
+                continuation: continuation,
+                completion: completion
+            )
+            return
+        }
         withValidToken(completion: completion) { client, token in
             client.executePlaylistVideosFetch(
                 playlistId: playlistId,

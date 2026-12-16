@@ -36,6 +36,7 @@ extension SubscriptionsViewController: UITableViewDataSource {
         ) as? SubscriptionVideoCell else {
             return UITableViewCell()
         }
+        cell.isCompact = ListArea.subscriptions.isCompact
         if isLoadingInitial {
             cell.configureSkeleton()
             return cell
@@ -145,9 +146,10 @@ extension SubscriptionsViewController: UITableViewDelegate {
     }
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        let compact = ListArea.subscriptions.isCompact
         guard !isLoadingInitial else {
             return SubscriptionVideoCell.rowHeight(
-                forWidth: tableView.bounds.width, title: ""
+                forWidth: tableView.bounds.width, title: "", compact: compact
             )
         }
         switch rows[indexPath.row] {
@@ -155,7 +157,7 @@ extension SubscriptionsViewController: UITableViewDelegate {
             return ShortsShelfCell.rowHeight
         case let .video(video):
             return SubscriptionVideoCell.rowHeight(
-                forWidth: tableView.bounds.width, title: video.title
+                forWidth: tableView.bounds.width, title: video.title, compact: compact
             )
         }
     }

@@ -37,7 +37,9 @@ final class LocalPlaylistViewController: UIViewController {
     ) {
         let alert = UIAlertController(
             title: "localPlaylist.delete.title".localized(with: playlist.title),
-            message: "localPlaylist.delete.message".localized,
+            message: playlist.isLinked
+                ? "youtubePlaylist.delete.message".localized
+                : "localPlaylist.delete.message".localized,
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "common.cancel".localized, style: .cancel) { _ in
@@ -55,12 +57,11 @@ final class LocalPlaylistViewController: UIViewController {
         setupTableView()
         setupEmpty()
         setupHeader()
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(applyTheme),
-            name: ThemeManager.didChangeNotification,
-            object: nil
-        )
+        for name in [ThemeManager.didChangeNotification, ListStyle.didChangeNotification] {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(applyTheme), name: name, object: nil
+            )
+        }
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(storeDidChange),

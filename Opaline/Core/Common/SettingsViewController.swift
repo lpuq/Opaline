@@ -9,6 +9,7 @@ final class SettingsViewController: UIViewController {
         case pageSponsorBlock, pageCache, pageDebug, pageDownloads
         case pageHistory
         case historySaveOnDevice, historyClear, historySendToYouTube
+        case listStyle
         case theme, autoDarkStart, autoDarkEnd, appIcon
         case appLanguage, region
         case quality, qualityCellular
@@ -107,12 +108,11 @@ final class SettingsViewController: UIViewController {
         )
         setupTableView()
         applyTheme()
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(applyTheme),
-            name: ThemeManager.didChangeNotification,
-            object: nil
-        )
+        for name in [ThemeManager.didChangeNotification, ListStyle.didChangeNotification] {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(applyTheme), name: name, object: nil
+            )
+        }
     }
 
     private func setupTableView() {
@@ -187,14 +187,15 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
     // swiftlint:disable:next cyclomatic_complexity function_body_length
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let row = sections[indexPath.section].rows[indexPath.row]
-        if let pageCell = makePageCell(row) ?? makeHistoryCell(row) {
+        if let pageCell = makePageCell(row) ?? makeHistoryCell(row) ?? makeListStyleCell(row) {
             return pageCell
         }
         switch row {
         case .pageAppearance, .pageLanguage, .pagePlayback, .pageShorts,
              .pageSponsorBlock, .pageCache, .pageDebug, .pageDownloads,
-             .pageHistory, .historySaveOnDevice, .historyClear, .historySendToYouTube:
-            // unreachable: makePageCell / makeHistoryCell handle these
+             .pageHistory, .historySaveOnDevice, .historyClear, .historySendToYouTube,
+             .listStyle:
+            // unreachable: makePageCell / makeHistoryCell / makeListStyleCell handle these
             return UITableViewCell()
         case .theme:
             return makeThemeCell()
@@ -423,7 +424,7 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
             handleDebugSelection, handleThemeSelection,
             handleLanguageSelection, handleAutoDubSelection,
             handleNotificationsSelection, handleAboutSelection,
-            handleDownloadSelection, handleHistorySelection,
+            handleDownloadSelection, handleHistorySelection, handleListStyleSelection,
             handleGeneralSelection
         ]
         _ = handlers.first { $0(row) }
@@ -963,7 +964,7 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
 
 // MARK: - ToggleCell
 
-private final class ToggleCell: UITableViewCell {
+final class ToggleCell: UITableViewCell {
     var onToggle: ((Bool) -> Void)?
     private let toggle = UISwitch()
 

@@ -60,7 +60,8 @@ extension VideoActionMenu {
         onChange: (() -> Void)?
     ) -> [PlayerMenuItem] {
         let gold = LocalPlaylistStyle.gold
-        var items = LocalPlaylistStore.shared.playlists.map { playlist in
+        let ownPlaylists = LocalPlaylistStore.shared.playlists.filter { !$0.isLinked }
+        var items = ownPlaylists.map { playlist in
             let saved = playlist.contains(videoId: video.id)
             return PlayerMenuItem(
                 title: playlist.title,

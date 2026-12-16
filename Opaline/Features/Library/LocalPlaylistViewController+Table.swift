@@ -17,6 +17,7 @@ extension LocalPlaylistViewController: UITableViewDataSource, UITableViewDelegat
         ) as? SubscriptionVideoCell else {
             return UITableViewCell()
         }
+        cell.isCompact = ListArea.playlists.isCompact
         let video = videos[indexPath.row]
         cell.configure(with: video)
         attachHandlers(to: cell, video: video)
@@ -30,7 +31,8 @@ extension LocalPlaylistViewController: UITableViewDataSource, UITableViewDelegat
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         SubscriptionVideoCell.rowHeight(
             forWidth: tableView.bounds.width,
-            title: videos[indexPath.row].title
+            title: videos[indexPath.row].title,
+            compact: ListArea.playlists.isCompact
         )
     }
 

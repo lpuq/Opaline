@@ -17,6 +17,7 @@ extension PlaylistVideosViewController: UITableViewDataSource, UITableViewDelega
         ) as? SubscriptionVideoCell else {
             return UITableViewCell()
         }
+        cell.isCompact = ListArea.playlists.isCompact
         if isLoading {
             cell.configureSkeleton()
             return cell
@@ -76,12 +77,15 @@ extension PlaylistVideosViewController: UITableViewDataSource, UITableViewDelega
         guard !isLoading else {
             return
         }
-        let video = videos[indexPath.row]
-        videoRouter.open(video: video, from: self)
+        play(from: videos[indexPath.row])
     }
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         let title = isLoading ? "" : videos[indexPath.row].title
-        return SubscriptionVideoCell.rowHeight(forWidth: tableView.bounds.width, title: title)
+        return SubscriptionVideoCell.rowHeight(
+            forWidth: tableView.bounds.width,
+            title: title,
+            compact: ListArea.playlists.isCompact
+        )
     }
 }

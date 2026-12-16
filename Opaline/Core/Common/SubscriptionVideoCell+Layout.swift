@@ -34,6 +34,10 @@ extension SubscriptionVideoCell {
     /// (width, title) — mirrors `sizeThatFits` exactly so delegates can
     /// compute `heightForRowAt` without a live cell. Memoized per
     /// (title, width): table view delegates re-ask this every scroll pass.
+    static func rowHeight(forWidth width: CGFloat, title: String, compact: Bool) -> CGFloat {
+        compact ? ListStyle.compactRowHeight : rowHeight(forWidth: width, title: title)
+    }
+
     static func rowHeight(forWidth width: CGFloat, title: String) -> CGFloat {
         guard width <= 500 else {
             return 220
@@ -72,7 +76,9 @@ extension SubscriptionVideoCell {
     override func layoutSubviews() {
         super.layoutSubviews()
         let width = contentView.bounds.width
-        if width > 500 {
+        if isCompact {
+            layoutCompact(width: width)
+        } else if width > 500 {
             layoutHorizontal(width: width)
         } else {
             layoutVertical(width: width)
@@ -97,7 +103,11 @@ extension SubscriptionVideoCell {
 
     override func sizeThatFits(_ size: CGSize) -> CGSize {
         let width = size.width
-        let height = Self.rowHeight(forWidth: width, title: titleLabel.text ?? "")
+        let height = Self.rowHeight(
+            forWidth: width,
+            title: titleLabel.text ?? "",
+            compact: isCompact
+        )
         return CGSize(width: width, height: height)
     }
 
@@ -108,6 +118,30 @@ extension SubscriptionVideoCell {
     ) -> CGSize {
         let width = targetSize.width > 10 ? targetSize.width : bounds.width
         return sizeThatFits(CGSize(width: width, height: 0))
+    }
+
+    /// Compact row: a 160 pt thumbnail on the left, title, channel and date
+    /// beside it, the same shape `VideoCell` gives the queue panel.
+    private func layoutCompact(width: CGFloat) {
+        let vPad: CGFloat = 10
+        let hPad: CGFloat = 12
+        let thumbW: CGFloat = 160
+        let thumbH = (thumbW * 9.0 / 16.0).rounded()
+        thumbnail.frame = CGRect(x: hPad, y: vPad, width: thumbW, height: thumbH)
+        if !durationLabel.isHidden {
+            let dW = max(36, durationLabel.intrinsicContentSize.width + 8)
+            durationLabel.frame = CGRect(x: thumbW - dW - 4, y: thumbH - 22, width: dW, height: 18)
+        }
+        channelAvatarView.isHidden = true
+        let textX = thumbnail.frame.maxX + hPad
+        let menuButtonW: CGFloat = 36
+        let textW = width - textX - hPad - menuButtonW
+        let titleH = computeTitleHeight(for: textW)
+        titleLabel.frame = CGRect(x: textX, y: vPad, width: textW, height: titleH)
+        menuButton.frame = CGRect(x: textX + textW, y: vPad - 4, width: menuButtonW, height: 36)
+        let channelY = titleLabel.frame.maxY + 4
+        channelLabel.frame = CGRect(x: textX, y: channelY, width: textW, height: 16)
+        dateLabel.frame = CGRect(x: textX, y: channelY + 18, width: textW, height: 16)
     }
 
     /// iPad / wide: thumbnail left, text right — matches original subscriptions style

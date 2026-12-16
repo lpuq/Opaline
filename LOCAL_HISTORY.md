@@ -31,6 +31,18 @@ This build also fixes videos opened from a link while signed out showing no titl
 
 Note that playing a video still means asking YouTube for the stream. If you're signed in, that request comes from your account, as in any YouTube client. What this fork removes is the history and watch-time reporting.
 
+## Saved YouTube playlists
+
+- **Save a YouTube playlist to your library.** Use the "…" menu on a channel's Playlists tab, or **Save to Library** at the top of any YouTube playlist.
+- **It's linked, not copied.** The videos load from YouTube each time, so the list follows whatever the playlist's owner does.
+- **It's marked as YouTube's.** It sits with your local playlists but wears a red **▶ YouTube** emblem and shows whose playlist it is: "YouTube · by Blender · 15 videos".
+- **Broken saves are fixed.** Older builds could file a playlist card inside a local playlist as if it were one video, which then couldn't play. Those entries are turned into saved YouTube playlists automatically.
+- **It works signed out.** YouTube playlists now open without an account through the web client, and Play all queues them.
+
+## Video Lists: cards or compact rows
+
+Settings → Appearance → **Video Lists** switches each part of the app between the big cards and compact rows: a small thumbnail with the title, channel and views beside it, like NewPipe. Each of these has its own switch: Home, Subscriptions, Playlists, Recommendations, Channel Pages, Search Results, and History & Downloads.
+
 ## Install with SideStore
 
 Add this source in SideStore (Sources → +), or open the Pages URL on your phone and tap **Add source to SideStore**:
@@ -57,6 +69,6 @@ Upstream's own `build-release.yml` and `publish-source.yml` are limited to verba
 
 Use **Sync fork** on GitHub, or `git fetch upstream && git merge upstream/main`. The fork touches only a few upstream files, mostly one or two lines each:
 
-`WatchtimeTracker.swift`, `PlaybackFacade(+Pipeline).swift`, `WatchProgressStore.swift`, `WatchProgressSyncService.swift`, `BackgroundRefreshService.swift`, `HistoryViewController(+Table).swift`, `SettingsViewController(+Pages).swift`, `WatchViewController+Playback/Content.swift`, `ShortsViewController+Player.swift`, `SubscriptionsViewController+NewContent.swift`, `PlaylistsViewController.swift`, `PlaylistCell.swift`, `VideoActionMenu+Playlist.swift`, `WatchViewController+Save.swift`, `PlayerMenuOverlay(+Row).swift`, `InnertubeClient+WatchParsing.swift`, `UserDefaultsKeys.swift`, `en.lproj/Localizable.strings`, `make_ipa.sh`, and the two upstream workflows.
+`WatchtimeTracker.swift`, `PlaybackFacade(+Pipeline).swift`, `WatchProgressStore.swift`, `WatchProgressSyncService.swift`, `BackgroundRefreshService.swift`, `HistoryViewController(+Table).swift`, `SettingsViewController(+Pages).swift`, `WatchViewController+Playback/Content.swift`, `ShortsViewController+Player.swift`, `SubscriptionsViewController+NewContent.swift`, `PlaylistsViewController.swift`, `PlaylistCell.swift`, `VideoActionMenu+Playlist.swift`, `WatchViewController+Save.swift`, `PlayerMenuOverlay(+Row).swift`, `InnertubeClient+WatchParsing.swift`, `InnertubeClient.swift`, `VideosViewController(+Collection).swift`, `HomeViewController.swift`, `ChannelViewController(+Layout).swift`, `SubscriptionVideoCell(+Layout).swift`, `SubscriptionsViewController(+Rows).swift`, `SearchViewController(+Table).swift`, `DownloadsViewController(+Table).swift`, `PlaylistVideosViewController(+Table).swift`, `WatchViewController+Layout/LayoutUpdates/CollectionDelegates.swift`, `UserDefaultsKeys.swift`, `en.lproj/Localizable.strings`, `make_ipa.sh`, and the two upstream workflows.
 
-Everything else is in new files: `LocalHistoryStore.swift`, `HistorySettings.swift`, `HistoryViewController+Local.swift`, `SettingsViewController+History.swift`, `LocalPlaylist.swift`, `LocalPlaylistStore.swift`, `LocalPlaylistStyle.swift`, `Video+LocalStorage.swift`, `VideoActionMenu+LocalPlaylists.swift`, `PlaylistCell+Local.swift`, `PlaylistsViewController+Local.swift`, the `LocalPlaylistViewController` files, `LocalPlaylistHeaderView.swift`, `scripts/make_fork_source.py`, and `fork-release.yml`.
+Everything else is in new files: `LocalHistoryStore.swift`, `HistorySettings.swift`, `HistoryViewController+Local.swift`, `SettingsViewController+History.swift`, `LocalPlaylist.swift`, `LocalPlaylistStore.swift`, `LocalPlaylistStyle.swift`, `Video+LocalStorage.swift`, `VideoActionMenu+LocalPlaylists.swift`, `PlaylistCell+Local.swift`, `PlaylistsViewController+Local.swift`, the `LocalPlaylistViewController` files, `LocalPlaylistHeaderView.swift`, `InnertubeClient+WebPlaylist.swift`, `YouTubePlaylistHeaderView.swift`, `PlaylistVideosViewController+Header.swift`, `VideoActionMenu+YouTubePlaylists.swift`, `ListStyle.swift`, `ListStyleSettingsViewController.swift`, `SettingsViewController+ListStyle.swift`, `scripts/make_fork_source.py`, and `fork-release.yml`.

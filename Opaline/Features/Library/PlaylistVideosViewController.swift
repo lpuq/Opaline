@@ -15,6 +15,9 @@ final class PlaylistVideosViewController: UIViewController {
     private var continuationToken: String?
     private var isLoadingMore = false
     let tableView = UITableView()
+    /// Who the playlist belongs to, when the screen that opened it knew.
+    let owner: PlaylistOwner?
+    let header = YouTubePlaylistHeaderView()
     private let spinner = UIActivityIndicatorView(style: .white)
     private let emptyLabel = UILabel()
     private lazy var topBarHider = TopBarAutoHider(owner: self)
@@ -26,9 +29,11 @@ final class PlaylistVideosViewController: UIViewController {
             String,
             String
         ) -> UIViewController,
-        videoRouter: VideoRouter = .shared
+        videoRouter: VideoRouter = .shared,
+        owner: PlaylistOwner? = nil
     ) {
         self.playlist = playlist
+        self.owner = owner
         self.service = service
         self.channelViewControllerFactory = channelViewControllerFactory
         self.videoRouter = videoRouter
@@ -46,6 +51,7 @@ final class PlaylistVideosViewController: UIViewController {
         setupTableView()
         setupSpinner()
         setupEmpty()
+        setupYouTubeHeader()
         applyTheme()
         NotificationCenter.default.addObserver(
             self,
@@ -54,6 +60,11 @@ final class PlaylistVideosViewController: UIViewController {
             object: nil
         )
         loadVideos()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        sizeYouTubeHeader()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -131,6 +142,7 @@ final class PlaylistVideosViewController: UIViewController {
         if let rc = tableView.refreshControl {
             rc.tintColor = theme.secondaryText
         }
+        header.applyTheme()
         tableView.reloadData()
     }
 
@@ -152,6 +164,7 @@ final class PlaylistVideosViewController: UIViewController {
             emptyLabel.text = "library.playlist.loadFailed".localized
             emptyLabel.isHidden = false
         }
+        refreshYouTubeHeader()
         tableView.reloadData()
     }
 
@@ -204,7 +217,9 @@ final class PlaylistVideosViewController: UIViewController {
     private func handleRefresh() {
         loadVideos()
     }
+}
 
+extension PlaylistVideosViewController {
     /// The network removal round trip finishes after this view's `videos`
     /// may have changed further, so look the video up by id rather than
     /// trusting a captured index path.

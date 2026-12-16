@@ -20,6 +20,7 @@ extension DownloadsViewController: UITableViewDataSource, UITableViewDelegate {
         ) as? SubscriptionVideoCell else {
             return UITableViewCell()
         }
+        cell.isCompact = ListArea.library.isCompact
         let video = videos[indexPath.row]
         cell.configure(with: video)
         cell.onChannelTap = { [weak self] in
@@ -47,7 +48,8 @@ extension DownloadsViewController: UITableViewDataSource, UITableViewDelegate {
     ) -> CGFloat {
         SubscriptionVideoCell.rowHeight(
             forWidth: tableView.bounds.width,
-            title: videos[indexPath.row].title
+            title: videos[indexPath.row].title,
+            compact: ListArea.library.isCompact
         )
     }
 }

@@ -29,7 +29,12 @@ extension PlaylistsViewController {
             return UITableViewCell()
         }
         if isLocalPlaylistRow(indexPath) {
-            cell.configureLocal(localPlaylists[indexPath.row])
+            let playlist = localPlaylists[indexPath.row]
+            if playlist.isLinked {
+                cell.configureLinked(playlist)
+            } else {
+                cell.configureLocal(playlist)
+            }
         } else {
             cell.configureNewLocalPlaylist()
         }
@@ -70,13 +75,33 @@ extension PlaylistsViewController {
     private func openLocal(_ playlist: LocalPlaylist) {
         let targetNav = navigationController?.parent?
             .navigationController ?? navigationController
-        targetNav?.pushViewController(
-            LocalPlaylistViewController(
+        targetNav?.pushViewController(viewController(for: playlist), animated: true)
+    }
+
+    /// A saved YouTube playlist opens the live playlist, the way any YouTube
+    /// playlist does; only its owner and size come from the saved copy.
+    private func viewController(for playlist: LocalPlaylist) -> UIViewController {
+        guard let linked = playlist.linked else {
+            return LocalPlaylistViewController(
                 playlistId: playlist.id,
                 channelViewControllerFactory: channelViewControllerFactory,
                 videoRouter: videoRouter
+            )
+        }
+        return PlaylistVideosViewController(
+            playlist: Playlist(
+                id: linked.playlistId,
+                title: playlist.title,
+                description: "",
+                thumbnailURL: linked.thumbnailURL,
+                itemCount: linked.videoCount
             ),
-            animated: true
+            service: service,
+            channelViewControllerFactory: channelViewControllerFactory,
+            videoRouter: videoRouter,
+            owner: linked.ownerName.map {
+                PlaylistOwner(name: $0, channelId: linked.ownerChannelId)
+            }
         )
     }
 
